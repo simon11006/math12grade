@@ -1,0 +1,2676 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>매스 히어로: 매스 런</title>
+    
+    <!-- PWA 설정 -->
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="매스 히어로">
+    <meta name="theme-color" content="#0f172a">
+    <meta name="description" content="수학 문제를 풀며 적들을 물리치는 교육 슈팅 게임">
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Three.js Import Map -->
+    <script type="importmap">
+        {
+            "imports": {
+                "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+                "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+            }
+        }
+    </script>
+
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div id="game-container">
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- 1. Start Screen -->
+    <!-- 1-1. Start Screen (Grade Selection - FIRST) -->
+    <!-- 1-1. 학년 선택 화면 -->
+    <div id="start-screen" class="ui-layer interactive bg-slate-900/90 z-50">
+        <h1 class="text-5xl text-yellow-400 mb-2 drop-shadow-lg" style="text-shadow: 3px 3px 0 #000;">매스 히어로</h1>
+        <h2 class="text-2xl text-white mb-8">Math Run</h2>
+        
+        <div class="bg-white/10 p-4 rounded-xl backdrop-blur-sm mb-6 w-4/5">
+            <p class="text-white text-lg mb-2">🎓 학년을 선택하세요!</p>
+            <div class="grid grid-cols-2 gap-2">
+                <button class="grade-btn" onclick="showUnitSelect(1)">1학년</button>
+                <button class="grade-btn" onclick="showUnitSelect(2)">2학년</button>
+            </div>
+        </div>
+        
+        <button onclick="showRanking()" class="mt-4 bg-purple-600 text-white py-2 px-6 rounded-full shadow-lg hover:bg-purple-500 transition">
+            🏆 랭킹 보기
+        </button>
+
+        <p class="text-gray-400 text-sm mt-4">마우스, 터치, 또는 키보드(⬅️➡️)로 이동!</p>
+        <p class="text-orange-400 text-sm mt-2 font-bold">💣 스페이스바 또는 B키로 폭탄 사용!</p>
+    </div>
+
+    <!-- 1-1-1. 영역 선택 화면 (NEW) -->
+    <div id="unit-select-screen" class="ui-layer interactive bg-slate-900/90 z-50 hidden">
+        <h1 class="text-4xl text-yellow-400 mb-2 drop-shadow-lg" style="text-shadow: 3px 3px 0 #000;">
+            <span id="selected-grade-text">1학년</span>
+        </h1>
+        <h2 class="text-xl text-white mb-6">학습 영역을 선택하세요</h2>
+        
+        <div class="bg-white/10 p-6 rounded-xl backdrop-blur-sm mb-6 w-4/5 max-h-96 overflow-y-auto">
+            <div id="unit-buttons-container" class="grid grid-cols-1 gap-3">
+                <!-- 동적으로 생성됨 -->
+            </div>
+        </div>
+        
+        <button onclick="backToGradeSelect()" class="mt-4 bg-gray-600 text-white py-2 px-6 rounded-full shadow-lg hover:bg-gray-500 transition">
+            ⬅️ 학년 선택으로
+        </button>
+    </div>
+
+    <!-- 1-2. Player Selection Screen (SECOND) -->
+    <div id="player-select-screen" class="ui-layer interactive bg-slate-900/90 z-50 hidden">
+        <h1 class="text-5xl text-yellow-400 mb-2 drop-shadow-lg" style="text-shadow: 3px 3px 0 #000;">매스 히어로</h1>
+        <h2 class="text-2xl text-white mb-8">Math Run</h2>
+        
+        <div class="bg-white/10 p-6 rounded-xl backdrop-blur-sm mb-6 w-4/5">
+            <p class="text-white text-2xl mb-6 font-bold">🚀 우주선을 선택하세요!</p>
+            <div class="grid grid-cols-3 gap-4">
+                <!-- Fighter -->
+                <button class="player-select-btn bg-blue-600 hover:bg-blue-500 flex flex-col items-center" onclick="selectPlayer('fighter')">
+                    <canvas id="preview-fighter" width="180" height="180" class="mb-2"></canvas>
+                    <div class="text-xl font-bold">전투기</div>
+                    <div class="text-sm opacity-80">Fighter</div>
+                </button>
+                
+                <!-- Rocket -->
+                <button class="player-select-btn bg-red-600 hover:bg-red-500 flex flex-col items-center" onclick="selectPlayer('rocket')">
+                    <canvas id="preview-rocket" width="180" height="180" class="mb-2"></canvas>
+                    <div class="text-xl font-bold">로켓</div>
+                    <div class="text-sm opacity-80">Rocket</div>
+                </button>
+                
+                <!-- Drone -->
+                <button class="player-select-btn bg-green-600 hover:bg-green-500 flex flex-col items-center" onclick="selectPlayer('drone')">
+                    <canvas id="preview-drone" width="180" height="180" class="mb-2"></canvas>
+                    <div class="text-xl font-bold">드론</div>
+                    <div class="text-sm opacity-80">Drone</div>
+                </button>
+            </div>
+        </div>
+        
+        <button onclick="backToUnitSelect()" class="mt-4 bg-gray-600 text-white py-2 px-6 rounded-full shadow-lg hover:bg-gray-500 transition">
+            ⬅️ 영역 다시 선택
+        </button>
+    </div>
+
+    <!-- 2. HUD -->
+    <div id="hud" class="ui-layer hidden pointer-events-none z-10" style="justify-content: flex-start; align-items: flex-start; flex-direction: column;">
+        <!-- 상단 왼쪽: 점수, 스테이지 -->
+        <div class="absolute top-2 left-2 text-white bg-black/50 backdrop-blur-sm px-3 py-2 rounded-lg">
+            <div class="text-xl text-yellow-400 font-bold">Score: <span id="score">0</span></div>
+            <div class="text-sm text-gray-300">Stage: <span id="stage-display">1</span></div>
+        </div>
+        
+        <!-- 상단 오른쪽: HP, 폭탄 -->
+        <div class="absolute top-2 right-2 text-white text-right bg-black/50 backdrop-blur-sm px-3 py-2 rounded-lg">
+            <div class="text-xl text-red-400 font-bold">HP: <span id="hp-display">❤️❤️❤️</span></div>
+            <div class="text-base text-orange-400 font-bold">💣 <span id="bomb-count">3</span></div>
+            <button id="bomb-btn" onclick="useBomb()" class="interactive mt-1 bg-orange-500 hover:bg-orange-600 text-white font-bold py-1 px-3 rounded shadow-lg transition text-sm">
+                💣 사용
+            </button>
+            <!-- 콤보 표시 -->
+            <div id="combo-display" class="hidden mt-2 bg-gradient-to-r from-yellow-500 to-orange-500 px-3 py-1 rounded-lg animate-pulse">
+                <div class="text-xs text-white">연속 정답!</div>
+                <div class="text-2xl font-bold text-white">🔥 <span id="combo-count">0</span></div>
+            </div>
+            <div id="clone-timer-ui" class="text-xs text-green-300 font-bold opacity-0 transition-opacity duration-300 mt-1">👥 x<span id="clone-count">0</span> (<span id="clone-time">0</span>s)</div>
+            <div id="power-timer-ui" class="text-xs text-yellow-300 font-bold opacity-0 transition-opacity duration-300">⚔️ POWER (<span id="power-time">0</span>s)</div>
+        </div>
+    </div>
+    
+    <!-- Stage Announcement -->
+    <div id="stage-announcement" class="ui-layer hidden pointer-events-none z-30">
+        <div id="stage-text" class="stage-announce-text">STAGE 1</div>
+        <div id="stage-subtitle" class="stage-announce-subtitle">시작!</div>
+    </div>
+    
+    <!-- Warning Text -->
+    <div id="warning-layer" class="ui-layer hidden pointer-events-none z-20">
+        <div id="boss-warning">⚠️ BOSS WARNING ⚠️</div>
+    </div>
+
+    <!-- 3. Boss HUD -->
+    <div id="boss-hud" class="ui-layer hidden pointer-events-none z-10 flex-col !justify-start pt-4">
+        <h2 id="boss-title" class="text-2xl text-red-500 font-bold drop-shadow-md animate-pulse">⚠️ BOSS BATTLE ⚠️</h2>
+        <div class="boss-hp-container">
+            <div id="boss-hp-bar" class="boss-hp-fill" style="width: 100%;"></div>
+            <div id="boss-hp-text">500 / 500</div>
+        </div>
+        <div id="quiz-countdown" class="text-yellow-300 font-bold mt-1 text-xs hidden">다음 문제: <span id="next-quiz-time">5</span>초</div>
+    </div>
+
+    <!-- 4. Quiz Overlay -->
+    <div id="quiz-overlay" class="ui-layer interactive hidden z-40 bg-black/50">
+        <div id="quiz-panel">
+            <div id="quiz-msg" class="text-gray-500 mb-2 text-lg">보스를 물리쳐라!</div>
+            <div id="question-text" class="text-4xl text-slate-800 font-bold mb-6">3 + 5 = ?</div>
+            <div id="answers-container" class="flex flex-wrap justify-center">
+                <!-- Buttons injected by JS -->
+            </div>
+            <!-- 정답 피드백 영역 -->
+            <div id="correct-feedback" class="hidden mt-4 p-4 bg-green-100 border-4 border-green-500 rounded-lg">
+                <div class="text-green-600 text-2xl font-bold">✅ 정답입니다!</div>
+            </div>
+            <!-- 오답 피드백 영역 -->
+            <div id="wrong-feedback" class="hidden mt-4 p-4 bg-red-100 border-4 border-red-500 rounded-lg">
+                <div class="text-red-600 text-2xl font-bold mb-3">❌ 틀렸습니다!</div>
+                <div id="correct-answer-text" class="text-slate-800 text-xl font-bold mb-3">정답: 8</div>
+                <div id="explanation-text" class="text-slate-700 text-base bg-white/50 p-3 rounded-lg mb-4">
+                    <!-- 풀이과정이 여기 표시됩니다 -->
+                </div>
+                <button id="continue-btn" onclick="continueGame()" class="interactive bg-blue-500 hover:bg-blue-600 text-white font-bold py-3 px-8 rounded-lg shadow-lg transition text-lg">
+                    ▶️ 계속하기
+                </button>
+            </div>
+            <div id="quiz-timer" class="h-2 bg-gray-200 mt-4 rounded-full overflow-hidden">
+                <div id="quiz-timer-bar" class="h-full bg-blue-500 w-full"></div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 4-1. Bomb Quiz Overlay -->
+    <div id="bomb-quiz-overlay" class="ui-layer interactive hidden z-50 bg-black/70">
+        <div class="bg-gradient-to-br from-orange-600 to-red-600 border-4 border-yellow-400 rounded-3xl p-8 w-11/12 max-w-md shadow-2xl">
+            <h2 class="text-3xl font-bold text-white mb-2 text-center">💣 폭탄 사용!</h2>
+            <p class="text-white text-center mb-6">문제를 풀면 폭탄이 발동됩니다!</p>
+            <div id="bomb-question" class="text-4xl font-bold text-yellow-300 mb-6 text-center">5 + 3 = ?</div>
+            <div id="bomb-answers" class="grid grid-cols-2 gap-3"></div>
+            <!-- 폭탄 퀴즈 정답 피드백 -->
+            <div id="bomb-correct-feedback" class="hidden mt-4 p-4 bg-green-100 border-4 border-green-500 rounded-lg">
+                <div class="text-green-600 text-2xl font-bold">✅ 정답! 폭탄 발동!</div>
+            </div>
+            <!-- 폭탄 퀴즈 오답 피드백 -->
+            <div id="bomb-wrong-feedback" class="hidden mt-4 p-4 bg-red-100 border-4 border-red-500 rounded-lg">
+                <div class="text-red-600 text-2xl font-bold mb-3">❌ 틀렸습니다!</div>
+                <div id="bomb-correct-answer" class="text-slate-800 text-xl font-bold mb-3">정답: 8</div>
+                <div id="bomb-explanation-text" class="text-slate-700 text-base bg-white/50 p-3 rounded-lg mb-4">
+                    <!-- 풀이과정이 여기 표시됩니다 -->
+                </div>
+                <button id="bomb-continue-btn" onclick="continueBombQuiz()" class="interactive bg-blue-500 hover:bg-blue-600 text-white font-bold py-3 px-8 rounded-lg shadow-lg transition text-lg">
+                    ▶️ 계속하기
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 5. Game Over Screen -->
+    <div id="game-over-screen" class="ui-layer interactive hidden bg-slate-900/95 z-50">
+        <h1 id="go-title" class="text-5xl text-red-500 mb-4 drop-shadow-lg">GAME OVER</h1>
+        <p id="go-score" class="text-2xl text-white mb-4">최종 점수: 0</p>
+        
+        <!-- 학습 통계 -->
+        <div class="bg-white/10 backdrop-blur-sm rounded-xl p-4 mb-6 w-4/5 max-w-md">
+            <h3 class="text-xl text-yellow-400 font-bold mb-3">📊 학습 결과</h3>
+            <div class="grid grid-cols-2 gap-3 text-white text-left">
+                <div class="bg-blue-500/20 p-2 rounded">
+                    <div class="text-sm text-gray-300">총 문제</div>
+                    <div class="text-2xl font-bold" id="stats-total">0</div>
+                </div>
+                <div class="bg-green-500/20 p-2 rounded">
+                    <div class="text-sm text-gray-300">정답</div>
+                    <div class="text-2xl font-bold text-green-400" id="stats-correct">0</div>
+                </div>
+                <div class="bg-red-500/20 p-2 rounded">
+                    <div class="text-sm text-gray-300">오답</div>
+                    <div class="text-2xl font-bold text-red-400" id="stats-wrong">0</div>
+                </div>
+                <div class="bg-purple-500/20 p-2 rounded">
+                    <div class="text-sm text-gray-300">정답률</div>
+                    <div class="text-2xl font-bold text-purple-400" id="stats-accuracy">0%</div>
+                </div>
+            </div>
+            <div class="mt-3 text-center">
+                <div class="text-sm text-gray-300">최고 연속 정답 🔥</div>
+                <div class="text-3xl font-bold text-orange-400" id="stats-max-combo">0</div>
+            </div>
+            <!-- 틀린 문제 목록 -->
+            <div id="wrong-problems-section" class="mt-4 hidden">
+                <h4 class="text-lg text-red-400 font-bold mb-2">❌ 틀린 문제 복습</h4>
+                <div id="wrong-problems-list" class="bg-black/30 rounded p-3 max-h-32 overflow-y-auto text-sm">
+                    <!-- 틀린 문제들이 여기 표시됩니다 -->
+                </div>
+            </div>
+        </div>
+        
+        <!-- Score Submission -->
+        <div class="mb-6 flex flex-col items-center w-full max-w-xs">
+            <input type="text" id="player-name" placeholder="이름을 입력하세요" class="w-full px-4 py-2 rounded text-black mb-2 text-center" maxlength="8">
+            <button onclick="submitMyScore()" class="bg-green-500 text-white w-full py-2 rounded font-bold hover:bg-green-600 transition">
+                점수 등록하기 💾
+            </button>
+        </div>
+
+        <button onclick="resetGame()" class="bg-yellow-400 text-slate-900 text-xl font-bold py-3 px-8 rounded-full shadow-lg hover:scale-105 transition">
+            다시 도전하기 🔄
+        </button>
+        
+        <button onclick="showRanking()" class="mt-4 text-gray-400 hover:text-white underline">
+            🏆 랭킹 확인
+        </button>
+    </div>
+
+     <!-- 6. Victory Screen -->
+     <div id="victory-screen" class="ui-layer interactive hidden bg-slate-900/95 z-50">
+        <h1 class="text-5xl text-yellow-400 mb-4 drop-shadow-lg">🎉 MISSION CLEAR!</h1>
+        <p class="text-white text-lg mb-4">모든 악당을 물리쳤습니다!</p>
+        <p id="vic-score" class="text-3xl text-green-400 mb-4 font-bold">Score: 1000</p>
+        
+        <!-- 학습 통계 -->
+        <div class="bg-white/10 backdrop-blur-sm rounded-xl p-4 mb-6 w-4/5 max-w-md">
+            <h3 class="text-xl text-yellow-400 font-bold mb-3">📊 학습 결과</h3>
+            <div class="grid grid-cols-2 gap-3 text-white text-left">
+                <div class="bg-blue-500/20 p-2 rounded">
+                    <div class="text-sm text-gray-300">총 문제</div>
+                    <div class="text-2xl font-bold" id="vic-stats-total">0</div>
+                </div>
+                <div class="bg-green-500/20 p-2 rounded">
+                    <div class="text-sm text-gray-300">정답</div>
+                    <div class="text-2xl font-bold text-green-400" id="vic-stats-correct">0</div>
+                </div>
+                <div class="bg-red-500/20 p-2 rounded">
+                    <div class="text-sm text-gray-300">오답</div>
+                    <div class="text-2xl font-bold text-red-400" id="vic-stats-wrong">0</div>
+                </div>
+                <div class="bg-purple-500/20 p-2 rounded">
+                    <div class="text-sm text-gray-300">정답률</div>
+                    <div class="text-2xl font-bold text-purple-400" id="vic-stats-accuracy">0%</div>
+                </div>
+            </div>
+            <div class="mt-3 text-center">
+                <div class="text-sm text-gray-300">최고 연속 정답 🔥</div>
+                <div class="text-3xl font-bold text-orange-400" id="vic-stats-max-combo">0</div>
+            </div>
+            <!-- 틀린 문제 목록 -->
+            <div id="vic-wrong-problems-section" class="mt-4 hidden">
+                <h4 class="text-lg text-red-400 font-bold mb-2">❌ 틀린 문제 복습</h4>
+                <div id="vic-wrong-problems-list" class="bg-black/30 rounded p-3 max-h-32 overflow-y-auto text-sm">
+                    <!-- 틀린 문제들이 여기 표시됩니다 -->
+                </div>
+            </div>
+        </div>
+        
+        <!-- Score Submission -->
+        <div class="mb-6 flex flex-col items-center w-full max-w-xs">
+            <input type="text" id="vic-player-name" placeholder="이름을 입력하세요" class="w-full px-4 py-2 rounded text-black mb-2 text-center" maxlength="8">
+            <button onclick="submitMyScore(true)" class="bg-green-500 text-white w-full py-2 rounded font-bold hover:bg-green-600 transition">
+                명예의 전당 등록 💾
+            </button>
+        </div>
+
+        <button onclick="resetGame()" class="bg-blue-500 text-white text-xl font-bold py-3 px-8 rounded-full shadow-lg hover:scale-105 transition">
+            처음부터 다시하기 🚀
+        </button>
+    </div>
+
+    <!-- 7. Ranking Modal -->
+    <div id="ranking-overlay" class="ui-layer interactive hidden z-50 bg-black/80 backdrop-blur-sm flex justify-center items-center">
+        <div id="ranking-modal">
+            <h2 class="text-3xl text-yellow-400 text-center mb-4 font-bold">🏆 명예의 전당</h2>
+            <div id="ranking-list" class="mb-6">
+                <p class="text-center text-gray-400">불러오는 중...</p>
+            </div>
+            <div id="my-rank-section" class="mb-4 text-center hidden">
+                <div class="text-green-400 font-bold text-lg border-t-2 border-dashed border-green-400 pt-3 mt-3">
+                    내 순위: <span id="my-rank-text">계산 중...</span>
+                </div>
+            </div>
+            <button onclick="closeRanking()" class="w-full bg-gray-600 py-2 rounded text-white font-bold hover:bg-gray-500">
+                닫기
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- Firebase Module -->
+<script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/12.7.0/firebase-app.js";
+    import { getAuth, signInWithCustomToken, signInAnonymously } from "https://www.gstatic.com/firebasejs/12.7.0/firebase-auth.js";
+    import { getFirestore, collection, addDoc, getDocs, orderBy, limit, query } from "https://www.gstatic.com/firebasejs/12.7.0/firebase-firestore.js";
+
+    // 1. Firebase Config
+    // NOTE: This uses the environment's configuration for the preview. 
+    // To use your own project 'ex0111', uncomment the block below and comment out the environment config line.
+    
+    let firebaseConfig;
+    if (typeof __firebase_config !== 'undefined') {
+        firebaseConfig = JSON.parse(__firebase_config);
+    } else {
+        // Fallback or User provided config (For external deployment)
+        firebaseConfig = {
+            apiKey: "AIzaSyCX3wCnH9KA7xakwo8QzKg7NauqGQWygmo",
+            authDomain: "ex0111.firebaseapp.com",
+            projectId: "ex0111",
+            storageBucket: "ex0111.firebasestorage.app",
+            messagingSenderId: "497081220280",
+            appId: "1:497081220280:web:c429af1ae534af518f884d",
+            measurementId: "G-QP2FRK2WW4"
+        };
+    }
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    // 2. Auth
+    const initAuth = async () => {
+        try {
+            if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                await signInWithCustomToken(auth, __initial_auth_token);
+            } else {
+                await signInAnonymously(auth);
+            }
+            console.log("Firebase Auth Success");
+            return true;
+        } catch (e) {
+            // Firebase 인증 실패는 조용히 처리 (게임은 정상 작동)
+            // auth/configuration-not-found 오류는 Firebase 콘솔에서 Authentication을 활성화해야 함
+            console.warn("Firebase Auth Failed (게임은 정상 작동합니다. 랭킹 기능만 사용 불가):", e.code || e.message);
+            return false;
+        }
+    };
+    initAuth();
+
+    // 3. Leaderboard Functions Exposed to Window
+    window.submitScoreToFirebase = async (name, score) => {
+        // 인증이 안 되어 있으면 먼저 인증 시도
+        if (!auth.currentUser) {
+            const authSuccess = await initAuth();
+            // 인증 시도 후에도 실패하면 종료
+            if (!authSuccess || !auth.currentUser) {
+                alert("Firebase 인증 실패: 점수를 등록할 수 없습니다.\n\nFirebase 콘솔에서 Authentication 서비스를 활성화하고 Anonymous 인증을 허용해야 합니다.");
+                return;
+            }
+        }
+        try {
+            // 간단한 경로 구조 사용: /leaderboard 컬렉션
+            const colRef = collection(db, 'leaderboard');
+            await addDoc(colRef, {
+                name: name,
+                score: score,
+                timestamp: new Date().toISOString(),
+                uid: auth.currentUser.uid
+            });
+            // 점수 등록 성공 후 랭킹 표시
+            return { name: name, score: score };
+        } catch (e) {
+            console.error("Score Submit Error", e);
+            alert("점수 등록 실패: " + e.message + "\n\nFirebase 콘솔에서 Firestore 데이터베이스를 생성하고 보안 규칙을 확인하세요.");
+            return null;
+        }
+    };
+
+    window.fetchLeaderboardFromFirebase = async () => {
+        if (!auth.currentUser) {
+            await initAuth(); // Ensure auth
+        }
+        try {
+            // 간단한 경로 구조 사용: /leaderboard 컬렉션
+            const colRef = collection(db, 'leaderboard');
+            const snapshot = await getDocs(colRef);
+            
+            let scores = [];
+            snapshot.forEach(doc => {
+                scores.push(doc.data());
+            });
+
+            // Sort Descending
+            scores.sort((a, b) => b.score - a.score);
+            
+            // 전체 랭킹 반환 (내 순위 계산을 위해)
+            return scores;
+        } catch (e) {
+            console.error("Fetch Error", e);
+            return [];
+        }
+    };
+</script>
+
+<!-- 3D Boss Logic Module -->
+<script type="module">
+    import * as THREE from 'three';
+    import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+
+    // Global variables for 3D bridge
+    window.bossCanvas = document.createElement('canvas');
+    window.bossCanvas.width = 300;
+    window.bossCanvas.height = 300;
+    window.isBossLoaded = false;
+
+    let renderer, scene, camera, mixer, clock;
+
+    function init3D() {
+        // Scene setup
+        scene = new THREE.Scene();
+        // Light
+        const hemiLight = new THREE.HemisphereLight(0xffffff, 0x444444, 1.5);
+        hemiLight.position.set(0, 20, 0);
+        scene.add(hemiLight);
+
+        const dirLight = new THREE.DirectionalLight(0xffffff, 1.5);
+        dirLight.position.set(3, 10, 10);
+        scene.add(dirLight);
+
+        // Camera
+        camera = new THREE.PerspectiveCamera(45, 1, 0.1, 100);
+        camera.position.set(0, 2, 6);
+        camera.lookAt(0, 2, 0);
+
+        // Renderer
+        renderer = new THREE.WebGLRenderer({ canvas: window.bossCanvas, alpha: true, antialias: true });
+        renderer.setSize(300, 300);
+        renderer.setPixelRatio(window.devicePixelRatio);
+
+        clock = new THREE.Clock();
+
+        // Load Model
+        const loader = new GLTFLoader();
+        // Using the RobotExpressive model from threejs.org examples
+        loader.load('https://threejs.org/examples/models/gltf/RobotExpressive/RobotExpressive.glb', function (gltf) {
+            const model = gltf.scene;
+            model.scale.set(0.8, 0.8, 0.8); // Adjust scale
+            model.position.y = -1; // Center it vertically
+            scene.add(model);
+
+            // Animation
+            mixer = new THREE.AnimationMixer(model);
+            // Get 'Running' or 'Walking' animation
+            const clips = gltf.animations;
+            const clip = THREE.AnimationClip.findByName(clips, 'Running'); // Or 'Walking'
+            if (clip) {
+                const action = mixer.clipAction(clip);
+                action.play();
+            }
+
+            window.isBossLoaded = true;
+            animate3D();
+        }, undefined, function (error) {
+            console.error('An error happened loading the 3D model:', error);
+        });
+    }
+
+    function animate3D() {
+        requestAnimationFrame(animate3D);
+        const dt = clock.getDelta();
+        if (mixer) mixer.update(dt);
+        renderer.render(scene, camera);
+    }
+
+    init3D();
+</script>
+
+<script src="problem_generator.js"></script>
+<script>
+/**
+ * AUDIO SYSTEM (Web Audio API)
+ */
+const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+function playSound(type) {
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    const osc = audioCtx.createOscillator();
+    const gainNode = audioCtx.createGain();
+    osc.connect(gainNode);
+    gainNode.connect(audioCtx.destination);
+
+    if (type === 'shoot') {
+        osc.type = 'square';
+        osc.frequency.setValueAtTime(400, audioCtx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(100, audioCtx.currentTime + 0.1);
+        gainNode.gain.setValueAtTime(0.015, audioCtx.currentTime); 
+        gainNode.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.1);
+        osc.start();
+        osc.stop(audioCtx.currentTime + 0.1);
+    } else if (type === 'hit') {
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(100, audioCtx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(10, audioCtx.currentTime + 0.1);
+        gainNode.gain.setValueAtTime(0.05, audioCtx.currentTime);
+        gainNode.gain.linearRampToValueAtTime(0, audioCtx.currentTime + 0.1);
+        osc.start();
+        osc.stop(audioCtx.currentTime + 0.1);
+    } else if (type === 'correct') {
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(600, audioCtx.currentTime);
+        osc.frequency.setValueAtTime(800, audioCtx.currentTime + 0.1);
+        gainNode.gain.setValueAtTime(0.1, audioCtx.currentTime);
+        gainNode.gain.linearRampToValueAtTime(0, audioCtx.currentTime + 0.3);
+        osc.start();
+        osc.stop(audioCtx.currentTime + 0.3);
+    } else if (type === 'wrong') {
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(200, audioCtx.currentTime);
+        osc.frequency.linearRampToValueAtTime(100, audioCtx.currentTime + 0.3);
+        gainNode.gain.setValueAtTime(0.1, audioCtx.currentTime);
+        gainNode.gain.linearRampToValueAtTime(0, audioCtx.currentTime + 0.3);
+        osc.start();
+        osc.stop(audioCtx.currentTime + 0.3);
+    } else if (type === 'powerup') {
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(400, audioCtx.currentTime);
+        osc.frequency.linearRampToValueAtTime(800, audioCtx.currentTime + 0.3);
+        gainNode.gain.setValueAtTime(0.1, audioCtx.currentTime);
+        gainNode.gain.linearRampToValueAtTime(0, audioCtx.currentTime + 0.3);
+        osc.start();
+        osc.stop(audioCtx.currentTime + 0.3);
+    } else if (type === 'explosion') {
+        // 폭탄 폭발 사운드
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(150, audioCtx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(30, audioCtx.currentTime + 0.5);
+        gainNode.gain.setValueAtTime(0.2, audioCtx.currentTime);
+        gainNode.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.5);
+        osc.start();
+        osc.stop(audioCtx.currentTime + 0.5);
+    }
+}
+
+/**
+ * PROBLEM GENERATION (problem_generator.js 사용)
+ */
+// generateProblem(unitId) 함수는 problem_generator.js에서 제공됩니다.
+
+// 현재 표시 중인 문제
+let currentProblem = null;
+
+// 선택한 학년의 모든 단원 ID 목록 반환
+function getAllUnitIds(gradeNum) {
+    return UNIT_MENU[gradeNum].semesters.flatMap(s => s.units.map(u => u.id));
+}
+
+// 게임에서 사용할 문제 생성 (selectedUnit이 'all'이면 랜덤 단원 선택)
+function generateGameProblem() {
+    let unitId;
+    if (selectedUnit === 'all') {
+        const ids = getAllUnitIds(grade);
+        unitId = ids[Math.floor(Math.random() * ids.length)];
+    } else {
+        unitId = selectedUnit;
+    }
+    return generateProblem(unitId);
+}
+
+/**
+ * GAME ENGINE
+ */
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+let lastTime = 0;
+
+const STATE = { START: 0, PLAYING: 1, QUIZ: 2, GAMEOVER: 3, VICTORY: 4 };
+let gameState = STATE.START;
+
+// 모바일 기기 감지
+const isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent) || window.innerWidth < 768;
+
+// 성능 최적화 설정
+const PERFORMANCE_CONFIG = {
+    maxParticles: isMobile ? 30 : 100,        // 모바일에서 파티클 수 제한
+    particlesPerExplosion: isMobile ? 3 : 8,  // 폭발당 파티클 수
+    maxEnemies: isMobile ? 12 : 30,           // 화면의 최대 적 수
+    starCount: isMobile ? 25 : 80,            // 배경 별 수
+    nebulaCount: isMobile ? 3 : 5,            // 성운 수
+    bgSymbolCount: isMobile ? 8 : 15,         // 배경 기호 수
+    domUpdateInterval: isMobile ? 100 : 16     // DOM 업데이트 간격 (ms)
+};
+
+let score = 0;
+let distance = 0;
+let grade = 1;
+let selectedUnit = 'all'; // 선택된 영역 ('all' = 전체)
+let playerType = 'fighter'; // 선택된 플레이어 타입
+let speed = 250; 
+let bossActive = false;
+let currentBoss = null;
+let bossQuizTimer = 0;
+const BOSS_QUIZ_INTERVAL = 5;
+
+// DOM 업데이트 throttling을 위한 변수
+let lastDomUpdate = 0;
+let cachedScore = 0; 
+
+// 학습 통계 추적
+let gameStats = {
+    totalQuestions: 0,      // 총 문제 수
+    correctAnswers: 0,      // 정답 수
+    wrongAnswers: 0,        // 오답 수
+    wrongProblems: [],      // 틀린 문제들
+    combo: 0,               // 현재 연속 정답 콤보
+    maxCombo: 0            // 최대 콤보
+};
+
+// 스테이지 시스템 (1, 2, 3)
+let currentStage = 1;
+let nextBossTier = 1;
+let nextBossDistance = 1000; // 첫 보스 등장 거리 단축
+let midBossCount = 0; // 미드 보스 처치 횟수
+
+// Input State
+const input = { 
+    x: 0, 
+    dir: 0, 
+    mode: 'mouse' 
+};
+
+function resize() {
+    canvas.width = document.getElementById('game-container').clientWidth;
+    canvas.height = document.getElementById('game-container').clientHeight;
+    if(player) player.x = canvas.width / 2;
+}
+window.addEventListener('resize', resize);
+
+const gameContainer = document.getElementById('game-container');
+
+function handlePointerMove(clientX) {
+    const rect = canvas.getBoundingClientRect();
+    input.x = clientX - rect.left;
+    input.mode = 'mouse';
+}
+
+canvas.addEventListener('mousemove', e => handlePointerMove(e.clientX));
+canvas.addEventListener('touchmove', e => {
+    handlePointerMove(e.touches[0].clientX);
+    e.preventDefault();
+}, {passive: false});
+
+window.addEventListener('keydown', e => {
+    if (gameState !== STATE.PLAYING) return;
+    
+    if (e.code === 'ArrowLeft') {
+        input.dir = -1;
+        input.mode = 'keyboard';
+    } else if (e.code === 'ArrowRight') {
+        input.dir = 1;
+        input.mode = 'keyboard';
+    } else if (e.code === 'KeyB' || e.code === 'Space') {
+        // B키 또는 스페이스바로 폭탄 사용
+        e.preventDefault();
+        useBomb();
+    }
+});
+
+window.addEventListener('keyup', e => {
+    if (e.code === 'ArrowLeft' && input.dir === -1) input.dir = 0;
+    if (e.code === 'ArrowRight' && input.dir === 1) input.dir = 0;
+});
+
+
+class Player {
+    constructor() {
+        this.width = 40;
+        this.height = 40;
+        this.x = canvas.width / 2;
+        this.y = canvas.height - 80;
+        this.hp = 3;
+        this.shootTimer = 0;
+        
+        // 플레이어 타입에 따라 색상 설정
+        this.type = playerType;
+        if (this.type === 'fighter') {
+            this.color = '#3b82f6'; // 파란색
+            this.accentColor = '#1e40af';
+        } else if (this.type === 'rocket') {
+            this.color = '#ef4444'; // 빨간색
+            this.accentColor = '#991b1b';
+        } else if (this.type === 'drone') {
+            this.color = '#22c55e'; // 초록색
+            this.accentColor = '#15803d';
+        }
+        
+        // Items
+        this.clones = 0;
+        this.cloneTimer = 0;
+        
+        this.damage = 1;
+        this.powerTimer = 0;
+        
+        // 폭탄 시스템
+        this.bombs = 3; // 기본 폭탄 3개
+    }
+
+    update(dt) {
+        if (input.mode === 'mouse') {
+            this.x += (input.x - this.x) * 10 * dt;
+        } else {
+            const moveSpeed = 400;
+            this.x += input.dir * moveSpeed * dt;
+        }
+
+        if (this.x < 20) this.x = 20;
+        if (this.x > canvas.width - 20) this.x = canvas.width - 20;
+
+        // Clone Timer
+        if (this.clones > 0) {
+            this.cloneTimer -= dt;
+            if (this.cloneTimer <= 0) {
+                this.clones = 0;
+                updatePowerUpUI();
+            } else {
+                updatePowerUpUI();
+            }
+        }
+        
+        // Power Timer
+        if (this.powerTimer > 0) {
+            this.powerTimer -= dt;
+            if (this.powerTimer <= 0) {
+                this.damage = 1;
+                updatePowerUpUI();
+            } else {
+                updatePowerUpUI();
+            }
+        }
+
+        this.shootTimer += dt;
+        if (this.shootTimer > 0.25 && gameState === STATE.PLAYING) {
+            this.shootTimer = 0;
+            this.fire();
+        }
+    }
+
+    fire() {
+        // 본체 발사
+        const isPowered = this.damage > 1;
+        projectiles.push(new Projectile(this.x, this.y, this.damage, isPowered));
+        
+        // 분신 발사 - 삼각형 형태로 배치
+        if (this.clones > 0) {
+            const count = Math.min(this.clones, 10);
+            const positions = this.getTrianglePositions(count);
+            for(let i = 0; i < positions.length; i++) {
+                projectiles.push(new Projectile(this.x + positions[i].x, this.y + positions[i].y, this.damage, isPowered)); 
+            }
+        }
+        playSound('shoot');
+    }
+    
+    // 삼각형 형태로 클론 위치 계산 (꽉 찬 삼각형 편대)
+    getTrianglePositions(count) {
+        const positions = [];
+        const horizontalSpacing = 25; // 좌우 간격
+        const verticalSpacing = 20;   // 상하 간격
+        
+        // 각 줄에 배치할 순서를 미리 정의 (양 끝부터 가운데로)
+        const getRowOrder = (rowSize) => {
+            const order = [];
+            let left = 0;
+            let right = rowSize - 1;
+            
+            // 양 끝부터 번갈아가며 채우기
+            while (left <= right) {
+                if (left === right) {
+                    order.push(left); // 가운데 하나 남았을 때
+                } else {
+                    order.push(left);   // 왼쪽
+                    order.push(right);  // 오른쪽
+                }
+                left++;
+                right--;
+            }
+            return order;
+        };
+        
+        // 플레이어가 1번째 줄이므로, 클론은 2줄부터 시작
+        let currentRow = 2;
+        let posInRow = 0;
+        let rowOrder = getRowOrder(currentRow);
+        
+        for(let i = 0; i < count; i++) {
+            const shipsInThisRow = currentRow;
+            const rowWidth = (shipsInThisRow - 1) * horizontalSpacing;
+            const startX = -rowWidth / 2;
+            
+            // 양 끝부터 채우는 순서대로 배치
+            const actualPos = rowOrder[posInRow];
+            positions.push({
+                x: startX + actualPos * horizontalSpacing,
+                y: currentRow * verticalSpacing
+            });
+            
+            posInRow++;
+            if(posInRow >= shipsInThisRow) {
+                currentRow++;
+                posInRow = 0;
+                rowOrder = getRowOrder(currentRow);
+            }
+        }
+        
+        return positions;
+    }
+
+    draw(ctx) {
+        // 클론들을 먼저 그림 (뒤에 있어야 함)
+        if (this.clones > 0) {
+            const count = Math.min(this.clones, 10); // 최대 10대
+            const positions = this.getTrianglePositions(count);
+            for(let i = 0; i < positions.length; i++) {
+                this.drawShip(ctx, this.x + positions[i].x, this.y + positions[i].y, 0.7);
+            }
+        }
+        // 메인 플레이어를 마지막에 그림 (앞에 보임)
+        this.drawShip(ctx, this.x, this.y, 1);
+    }
+
+    drawShip(ctx, x, y, alpha) {
+        ctx.globalAlpha = alpha;
+        ctx.save();
+        
+        // 손그림 스타일 설정
+        ctx.strokeStyle = '#000';
+        ctx.lineWidth = 2.5;
+        ctx.lineJoin = 'round';
+        ctx.lineCap = 'round';
+        
+        // 약간의 불규칙성 추가 (손그림 느낌)
+        const wiggle = (offset) => offset + (Math.random() - 0.5) * 1;
+        
+        if (this.type === 'fighter') {
+            // 전투기 스타일 (파란색, 날개가 넓음)
+            ctx.fillStyle = this.color;
+            ctx.beginPath();
+            ctx.moveTo(x, wiggle(y - 22));
+            ctx.lineTo(wiggle(x - 16), wiggle(y + 10));
+            ctx.lineTo(wiggle(x - 12), wiggle(y + 15));
+            ctx.lineTo(wiggle(x + 12), wiggle(y + 15));
+            ctx.lineTo(wiggle(x + 16), wiggle(y + 10));
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+            
+            // 조종석 창문
+            ctx.fillStyle = '#60a5fa';
+            ctx.beginPath();
+            ctx.arc(x, y - 8, 6, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+            
+            // 날개 왼쪽
+            ctx.fillStyle = this.accentColor;
+            ctx.beginPath();
+            ctx.moveTo(wiggle(x - 8), wiggle(y));
+            ctx.lineTo(wiggle(x - 22), wiggle(y + 5));
+            ctx.lineTo(wiggle(x - 20), wiggle(y + 12));
+            ctx.lineTo(wiggle(x - 10), wiggle(y + 8));
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+            
+            // 날개 오른쪽
+            ctx.beginPath();
+            ctx.moveTo(wiggle(x + 8), wiggle(y));
+            ctx.lineTo(wiggle(x + 22), wiggle(y + 5));
+            ctx.lineTo(wiggle(x + 20), wiggle(y + 12));
+            ctx.lineTo(wiggle(x + 10), wiggle(y + 8));
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+            
+        } else if (this.type === 'rocket') {
+            // 로켓 스타일 (빨간색, 뾰족함)
+            ctx.fillStyle = this.color;
+            ctx.beginPath();
+            ctx.moveTo(x, wiggle(y - 25));
+            ctx.lineTo(wiggle(x - 10), wiggle(y));
+            ctx.lineTo(wiggle(x - 8), wiggle(y + 15));
+            ctx.lineTo(wiggle(x + 8), wiggle(y + 15));
+            ctx.lineTo(wiggle(x + 10), wiggle(y));
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+            
+            // 로켓 창문 (작은 원들)
+            ctx.fillStyle = '#fca5a5';
+            for (let i = 0; i < 3; i++) {
+                ctx.beginPath();
+                ctx.arc(x, y - 15 + i * 8, 3, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+            }
+            
+            // 작은 날개
+            ctx.fillStyle = this.accentColor;
+            ctx.beginPath();
+            ctx.moveTo(wiggle(x - 8), wiggle(y + 5));
+            ctx.lineTo(wiggle(x - 15), wiggle(y + 10));
+            ctx.lineTo(wiggle(x - 8), wiggle(y + 12));
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+            
+            ctx.beginPath();
+            ctx.moveTo(wiggle(x + 8), wiggle(y + 5));
+            ctx.lineTo(wiggle(x + 15), wiggle(y + 10));
+            ctx.lineTo(wiggle(x + 8), wiggle(y + 12));
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+            
+        } else if (this.type === 'drone') {
+            // 드론 스타일 (초록색, 육각형)
+            ctx.fillStyle = this.color;
+            ctx.beginPath();
+            ctx.moveTo(x, wiggle(y - 18));
+            ctx.lineTo(wiggle(x + 12), wiggle(y - 9));
+            ctx.lineTo(wiggle(x + 12), wiggle(y + 9));
+            ctx.lineTo(x, wiggle(y + 18));
+            ctx.lineTo(wiggle(x - 12), wiggle(y + 9));
+            ctx.lineTo(wiggle(x - 12), wiggle(y - 9));
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+            
+            // 중앙 코어
+            ctx.fillStyle = '#86efac';
+            ctx.beginPath();
+            ctx.arc(x, y, 6, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+            
+            // 드론 프로펠러 표시 (좌우)
+            ctx.fillStyle = this.accentColor;
+            ctx.beginPath();
+            ctx.arc(wiggle(x - 18), wiggle(y), 4, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+            
+            ctx.beginPath();
+            ctx.arc(wiggle(x + 18), wiggle(y), 4, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+        }
+        
+        // 엔진 불꽃 - 모든 타입 공통
+        const flameHeight = Math.random() * 8 + 8;
+        const flameColors = ['#ff6b00', '#ff9500', '#ffd700'];
+        
+        for (let i = 0; i < 3; i++) {
+            ctx.fillStyle = flameColors[i];
+            ctx.beginPath();
+            ctx.moveTo(wiggle(x - 6 + i * 2), wiggle(y + 15));
+            ctx.lineTo(wiggle(x - 4 + i * 2), wiggle(y + 15 + flameHeight - i * 2));
+            ctx.lineTo(wiggle(x - 2 + i * 2), wiggle(y + 15));
+            ctx.closePath();
+            ctx.fill();
+            if (i === 0) ctx.stroke();
+        }
+        
+        // 파워업 표시
+        if (this.damage > 1) {
+            ctx.fillStyle = '#fbbf24';
+            ctx.strokeStyle = '#000';
+            ctx.lineWidth = 2;
+            
+            // 왼쪽 무기
+            ctx.beginPath();
+            ctx.moveTo(wiggle(x - 18), wiggle(y + 2));
+            ctx.lineTo(wiggle(x - 20), wiggle(y - 5));
+            ctx.lineTo(wiggle(x - 16), wiggle(y - 5));
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+            
+            // 오른쪽 무기
+            ctx.beginPath();
+            ctx.moveTo(wiggle(x + 18), wiggle(y + 2));
+            ctx.lineTo(wiggle(x + 20), wiggle(y - 5));
+            ctx.lineTo(wiggle(x + 16), wiggle(y - 5));
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+        }
+        
+        ctx.restore();
+        ctx.globalAlpha = 1.0;
+    }
+    
+    addClones(amount) {
+        this.clones += amount;
+        this.cloneTimer = 10;
+        updatePowerUpUI();
+        this.showFloatText(`+${amount} CLONES!`, '#4ade80');
+    }
+    
+    addPower() {
+        this.damage = 3;
+        this.powerTimer = 10;
+        updatePowerUpUI();
+        this.showFloatText(`⚔️ POWER UP!`, '#facc15');
+    }
+    
+    showFloatText(text, color) {
+        const div = document.createElement('div');
+        div.className = 'power-up-text';
+        div.innerText = text;
+        div.style.color = color;
+        div.style.left = (this.x + canvas.getBoundingClientRect().left) + 'px';
+        div.style.top = (this.y + canvas.getBoundingClientRect().top - 50) + 'px';
+        document.body.appendChild(div);
+        setTimeout(() => div.remove(), 1000);
+    }
+}
+
+class Projectile {
+    constructor(x, y, damage = 1, isPowered = false) {
+        this.x = x;
+        this.y = y;
+        this.speed = 700;
+        this.radius = isPowered ? 8 : 4;
+        this.damage = damage;
+        this.markedForDeletion = false;
+        this.isPowered = isPowered;
+    }
+    update(dt) {
+        this.y -= this.speed * dt;
+        if (this.y < 0) this.markedForDeletion = true;
+    }
+    draw(ctx) {
+        // 손그림 느낌: 두꺼운 테두리
+        ctx.strokeStyle = '#000';
+        ctx.lineWidth = 2;
+        
+        ctx.fillStyle = this.isPowered ? '#fbbf24' : '#ef4444';
+        ctx.beginPath();
+        ctx.arc(this.x, this.y, this.radius, 0, Math.PI*2);
+        ctx.fill();
+        ctx.stroke();
+        
+        if (this.isPowered) {
+            ctx.strokeStyle = '#fff';
+            ctx.lineWidth = 1;
+            ctx.stroke();
+        }
+        
+        ctx.lineWidth = 1;
+    }
+}
+
+// Enemy Projectile (New Class)
+class EnemyProjectile {
+    constructor(x, y, targetX, targetY) {
+        this.x = x;
+        this.y = y;
+        
+        // 스테이지별 속도 증가 (스테이지 1: 300, 스테이지 2: 360, 스테이지 3: 420)
+        const stageSpeedMultiplier = 1 + (currentStage - 1) * 0.2;
+        this.speed = 300 * stageSpeedMultiplier;
+        
+        this.radius = 6;
+        this.markedForDeletion = false;
+        
+        // Calculate Direction towards player
+        const angle = Math.atan2(targetY - y, targetX - x);
+        this.dx = Math.cos(angle);
+        this.dy = Math.sin(angle);
+    }
+    update(dt) {
+        this.x += this.dx * this.speed * dt;
+        this.y += this.dy * this.speed * dt;
+        
+        if (this.y > canvas.height || this.x < 0 || this.x > canvas.width) {
+            this.markedForDeletion = true;
+        }
+    }
+    draw(ctx) {
+        // 손그림 느낌: 두꺼운 검은 테두리
+        ctx.strokeStyle = '#000';
+        ctx.lineWidth = 2;
+        
+        ctx.fillStyle = '#a855f7'; // Purple enemy bullet
+        ctx.beginPath();
+        ctx.arc(this.x, this.y, this.radius, 0, Math.PI*2);
+        ctx.fill();
+        ctx.stroke();
+        
+        // 하이라이트
+        ctx.strokeStyle = '#fff';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+        
+        ctx.lineWidth = 1;
+    }
+}
+
+class Item {
+    constructor() {
+        this.width = 40;
+        this.height = 40;
+        this.x = Math.random() * (canvas.width - this.width) + this.width/2;
+        this.y = -50;
+        this.speed = 150;
+        this.markedForDeletion = false;
+        
+        const rand = Math.random();
+        // 5% PowerUp, rest clones
+        if (rand < 0.05) {
+            this.type = 'power';
+            this.value = 0;
+            this.color = '#ef4444'; // Red for Power
+        } else {
+            this.type = 'clone';
+            // 아이템 값 절반으로 감소
+            if (rand < 0.5) this.value = 1;       // 1 유지
+            else if (rand < 0.8) this.value = 1;  // 2 → 1
+            else if (rand < 0.95) this.value = 2; // 5 → 2
+            else this.value = 5;                  // 10 → 5
+            
+            if (this.value === 1) this.color = '#4ade80'; 
+            else if (this.value === 2) this.color = '#3b82f6'; 
+            else if (this.value === 5) this.color = '#a855f7'; 
+            else this.color = '#facc15'; 
+        }
+    }
+    
+    update(dt) {
+        this.y += this.speed * dt;
+        if (this.y > canvas.height) this.markedForDeletion = true;
+    }
+    
+    draw(ctx) {
+        ctx.save();
+        
+        // 회전 효과 (손그림 느낌)
+        const rotation = (Date.now() / 1000) % (Math.PI * 2);
+        ctx.translate(this.x, this.y);
+        ctx.rotate(rotation);
+        
+        // 검은 테두리
+        ctx.strokeStyle = '#000';
+        ctx.lineWidth = 3;
+        ctx.fillStyle = this.color;
+        ctx.beginPath();
+        ctx.arc(0, 0, 18, 0, Math.PI*2);
+        ctx.fill();
+        ctx.stroke();
+        
+        // 하얀 내부 테두리
+        ctx.strokeStyle = 'white';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        
+        ctx.restore();
+        
+        // 텍스트 (회전하지 않음)
+        ctx.fillStyle = 'white';
+        ctx.font = 'bold 16px Arial';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.strokeStyle = '#000';
+        ctx.lineWidth = 3;
+        
+        if (this.type === 'power') {
+            ctx.strokeText('⚔️', this.x, this.y + 1);
+            ctx.fillText('⚔️', this.x, this.y + 1);
+        } else {
+            ctx.strokeText(`+${this.value}`, this.x, this.y + 1);
+            ctx.fillText(`+${this.value}`, this.x, this.y + 1);
+        }
+        
+        ctx.lineWidth = 1;
+    }
+}
+
+class Enemy {
+    constructor(tier = 0, stage = 1) {
+        this.tier = tier; 
+        this.stage = stage; // 스테이지 정보 저장
+        this.isBoss = tier > 0;
+        
+        this.width = this.isBoss ? (tier >= 3 ? 150 : 120) : 40;
+        this.height = this.isBoss ? (tier >= 3 ? 150 : 120) : 40;
+        
+        this.x = Math.random() * (canvas.width - this.width) + this.width/2;
+        this.y = -150; 
+        
+        // 스테이지별 속도 증가
+        const stageSpeedMultiplier = 1 + (stage - 1) * 0.3; // 스테이지 1: 1.0, 스테이지 2: 1.3, 스테이지 3: 1.6
+        this.speed = this.isBoss ? (80 * stageSpeedMultiplier) : (200 * stageSpeedMultiplier);
+        
+        this.markedForDeletion = false;
+        this.shootTimer = 0;
+        
+        // All bosses move state
+        this.moveDir = Math.random() > 0.5 ? 1 : -1; 
+        
+        // 스테이지별 보스 HP 증가 (스테이지가 높을수록 더 강함)
+        const stageMultiplier = stage;
+        if (tier === 0) this.hp = 1;
+        else if (tier === 1) this.hp = 120 * stageMultiplier; // 미드보스 HP 2배 증가: 스테이지 1: 120, 스테이지 2: 240, 스테이지 3: 360
+        else if (tier === 2) this.hp = 100 * stageMultiplier; // 스테이지 1: 100, 스테이지 2: 200, 스테이지 3: 300
+        else if (tier >= 3) this.hp = 500 * stageMultiplier; // 스테이지 1: 500, 스테이지 2: 1000, 스테이지 3: 1500
+        else this.hp = 10; // Fallback
+
+        this.maxHp = this.hp;
+        
+        // Emoji & Tier safe handling - 스테이지별 최종 보스 모양 변경
+        if (tier === 0) {
+            this.emoji = ['👾', '🪨', '🦠'][Math.floor(Math.random()*3)];
+        }
+        else if (tier === 1) this.emoji = '👺';
+        else if (tier === 2) this.emoji = '👹';
+        // Tier 3 최종 보스: 스테이지별로 다른 모양
+        else if (tier >= 3) {
+            if (stage === 1) this.emoji = '🐉';      // 스테이지 1: 동양 드래곤
+            else if (stage === 2) this.emoji = '🦖'; // 스테이지 2: 티라노사우르스
+            else if (stage === 3) this.emoji = '👾'; // 스테이지 3: 우주 외계인
+            else this.emoji = '🐲'; // 기본값
+        }
+        else this.emoji = '💀'; // Fallback
+    }
+
+    update(dt) {
+        // 보스별 정지 위치 설정 (크기에 따라 다르게)
+        const stopY = this.tier >= 3 ? 170 : 130; // 파이널 보스(크기 150)는 170, 미드보스(크기 120)는 130
+        
+        if (this.isBoss && this.y > stopY) {
+            this.y = stopY;
+            if (!bossActive) triggerBossBattle(this);
+            
+            // Boss Horizontal Movement (Applied to ALL bosses)
+            if (this.isBoss) {
+                 // Final boss moves faster (120), Mid bosses slower (60)
+                 const moveSpeed = this.tier >= 3 ? 120 : 60;
+                 
+                 this.x += moveSpeed * this.moveDir * dt;
+                 
+                 // Bounce off walls (padding 50px)
+                 if (this.x < 50) {
+                     this.x = 50;
+                     this.moveDir = 1;
+                 } else if (this.x > canvas.width - 50) {
+                     this.x = canvas.width - 50;
+                     this.moveDir = -1;
+                 }
+            }
+            
+            // Boss Shooting Logic - 스테이지별 공격 속도 증가
+            if (bossActive && gameState === STATE.PLAYING) {
+                this.shootTimer += dt;
+                // 스테이지가 높을수록 더 빠르게 공격 (스테이지 1: 1.5초, 스테이지 2: 1.2초, 스테이지 3: 1.0초)
+                const shootInterval = 1.5 - (currentStage - 1) * 0.15;
+                if (this.shootTimer > shootInterval) {
+                    this.shootTimer = 0;
+                    if(player) {
+                        enemyProjectiles.push(new EnemyProjectile(this.x, this.y + 50, player.x, player.y));
+                    }
+                }
+            }
+        } else {
+            this.y += this.speed * dt;
+        }
+
+        if (this.y > canvas.height) this.markedForDeletion = true;
+    }
+
+    draw(ctx) {
+        ctx.save();
+        
+        // 보스 발광 효과
+        if (this.isBoss) {
+            if (this.tier >= 3) {
+                const glowSize = 150;
+                const gradient = ctx.createRadialGradient(this.x, this.y, 10, this.x, this.y, glowSize);
+                gradient.addColorStop(0, 'rgba(255, 100, 100, 0.3)');
+                gradient.addColorStop(0.5, 'rgba(255, 50, 50, 0.15)');
+                gradient.addColorStop(1, 'rgba(255, 0, 0, 0)');
+                ctx.fillStyle = gradient;
+                ctx.fillRect(this.x - glowSize, this.y - glowSize, glowSize * 2, glowSize * 2);
+            } else {
+                const glowSize = 70;
+                const gradient = ctx.createRadialGradient(this.x, this.y, 10, this.x, this.y, glowSize);
+                gradient.addColorStop(0, 'rgba(255, 150, 0, 0.2)');
+                gradient.addColorStop(1, 'rgba(255, 100, 0, 0)');
+                ctx.fillStyle = gradient;
+                ctx.fillRect(this.x - glowSize, this.y - glowSize, glowSize * 2, glowSize * 2);
+            }
+        }
+        
+        // 이모지로 그리기
+        if (this.isBoss) {
+            // 보스는 이모지 사용
+            let emoji = this.emoji;
+            let fontSize = this.tier >= 3 ? 80 : 60; // 파이널 보스: 80, 미드 보스: 60
+            
+            // 펄스 애니메이션 (보스만)
+            if (this.tier >= 3) {
+                const pulse = Math.sin(Date.now() / 500) * 0.1 + 1;
+                fontSize *= pulse;
+            }
+            
+            ctx.font = `${fontSize}px Arial`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(emoji, this.x, this.y);
+            
+        } else {
+            // 일반 적 - 다양한 우주 적 이모지
+            const enemyTypes = ['👾', '🛸', '☄️'];
+            const enemyIndex = Math.floor(this.x * 123.456) % 3; // 위치에 따라 결정 (일관성 유지)
+            const emoji = enemyTypes[enemyIndex];
+            
+            ctx.font = '32px Arial';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(emoji, this.x, this.y);
+        }
+        
+        ctx.restore();
+        
+        // 보스는 상단 고정 HP바를 사용하므로 캐릭터 위의 HP바는 제거
+    }
+
+}
+
+class Particle {
+    constructor(x, y, color) {
+        this.x = x;
+        this.y = y;
+        this.angle = Math.random() * Math.PI * 2;
+        this.speed = Math.random() * 100 + 50;
+        this.life = 1.0;
+        this.color = color;
+    }
+    update(dt) {
+        this.x += Math.cos(this.angle) * this.speed * dt;
+        this.y += Math.sin(this.angle) * this.speed * dt;
+        this.life -= dt * 2;
+    }
+    draw(ctx) {
+        ctx.globalAlpha = this.life;
+        ctx.fillStyle = this.color;
+        ctx.beginPath();
+        ctx.arc(this.x, this.y, 3, 0, Math.PI*2);
+        ctx.fill();
+        ctx.globalAlpha = 1.0;
+    }
+}
+
+let player;
+let projectiles = [];
+let enemyProjectiles = []; // Added for enemy bullets
+let enemies = [];
+let items = [];
+let stars = []; // Background stars
+let nebulas = []; // Nebulas
+let bgSymbols = []; // Background symbols
+let particles = [];
+let roadOffset = 0;
+
+function initGame() {
+    player = new Player();
+    projectiles = [];
+    enemyProjectiles = [];
+    enemies = [];
+    items = [];
+    particles = [];
+    stars = []; 
+    nebulas = [];
+    bgSymbols = [];
+    score = 0;
+    distance = 0;
+    bossActive = false;
+    currentBoss = null;
+    bossQuizTimer = BOSS_QUIZ_INTERVAL;
+    lastDomUpdate = 0;
+    cachedScore = 0;
+    
+    input.x = canvas.width / 2;
+    input.mode = 'mouse';
+    input.dir = 0;
+    
+    // 스테이지 초기화
+    currentStage = 1;
+    nextBossTier = 1;
+    nextBossDistance = 1000; // 첫 보스 등장 거리 단축
+    midBossCount = 0; // 미드 보스 카운트 초기화
+    
+    // 학습 통계 초기화
+    gameStats = {
+        totalQuestions: 0,
+        correctAnswers: 0,
+        wrongAnswers: 0,
+        wrongProblems: [],
+        combo: 0,
+        maxCombo: 0
+    };
+    updateComboDisplay();
+    
+    document.getElementById('score').innerText = 0;
+    document.getElementById('stage-display').innerText = `Stage ${currentStage}`;
+    updateHearts();
+    updatePowerUpUI();
+    
+    // 스테이지 1 시작 알림
+    showStageAnnouncement(1);
+
+    // Init Stars (모바일에서 수 감소)
+    for(let i = 0; i < PERFORMANCE_CONFIG.starCount; i++) {
+        stars.push({
+            x: Math.random() * canvas.width,
+            y: Math.random() * canvas.height,
+            size: Math.random() * 2 + 0.5,
+            speedFactor: Math.random() * 0.8 + 0.1,
+            alpha: Math.random() * 0.5 + 0.5
+        });
+    }
+    
+    // Init Nebulas (모바일에서 수 감소)
+    for(let i=0; i<PERFORMANCE_CONFIG.nebulaCount; i++) {
+        nebulas.push({
+            x: Math.random() * canvas.width,
+            y: Math.random() * canvas.height,
+            radius: Math.random() * 300 + 200,
+            color: Math.random() > 0.5 ? 'rgba(76, 29, 149, 0.15)' : 'rgba(30, 64, 175, 0.15)', // Faint Purple/Blue
+            vx: (Math.random() - 0.5) * 10,
+            vy: Math.random() * 20 + 10
+        });
+    }
+    
+    // Init Background Math Symbols (모바일에서 수 감소)
+    const symbols = ['+', '-', '×', '÷', '∑', 'π', '√'];
+    for(let i=0; i<PERFORMANCE_CONFIG.bgSymbolCount; i++) {
+        bgSymbols.push({
+            x: Math.random() * canvas.width,
+            y: Math.random() * canvas.height,
+            text: symbols[Math.floor(Math.random()*symbols.length)],
+            size: Math.random() * 30 + 20,
+            speedFactor: Math.random() * 0.4 + 0.2,
+            alpha: Math.random() * 0.2 + 0.05
+        });
+    }
+}
+
+function spawnEntities() {
+    // 1. Check if ANY boss is currently alive or on screen (markedForDeletion이 아니고 HP가 있는 보스만)
+    const isBossOnScreen = enemies.some(e => e.isBoss && !e.markedForDeletion && e.hp > 0);
+    
+    // 2. Spawn Boss Only if conditions met AND no boss exists
+    if (!bossActive && !isBossOnScreen && distance >= nextBossDistance && currentBoss === null) {
+        console.log(`🎯 보스 스폰! Stage: ${currentStage}, Tier: ${nextBossTier}, Distance: ${Math.floor(distance)}, NextBossDistance: ${Math.floor(nextBossDistance)}, MidBossCount: ${midBossCount}`);
+        
+        if (nextBossTier === 3) {
+            const warning = document.getElementById('warning-layer');
+            warning.classList.remove('hidden');
+            setTimeout(() => warning.classList.add('hidden'), 3000);
+        }
+        // 스테이지 정보와 함께 보스 생성
+        enemies.push(new Enemy(nextBossTier, currentStage));
+        return; 
+    }
+    
+    // 디버깅: 거리는 충분한데 보스가 안 나오는 경우
+    if (distance >= nextBossDistance - 100 && distance <= nextBossDistance + 100) {
+        console.log(`📍 보스 스폰 대기 구간 (Distance: ${Math.floor(distance)}, Target: ${Math.floor(nextBossDistance)})`);
+        console.log(`   - bossActive: ${bossActive}, isBossOnScreen: ${isBossOnScreen}, currentBoss: ${currentBoss}, nextBossTier: ${nextBossTier}`);
+        if (isBossOnScreen) {
+            const aliveBosses = enemies.filter(e => e.isBoss && !e.markedForDeletion && e.hp > 0);
+            console.log(`   - 살아있는 보스: ${aliveBosses.length}개, 전체 보스: ${enemies.filter(e => e.isBoss).length}개`);
+        }
+    }
+
+
+    // 스테이지별 적 스폰 속도 증가 (스테이지가 높을수록 더 많은 적)
+    const baseSpawnRate = bossActive ? 0.015 : 0.03;
+    const stageMultiplier = 1 + (currentStage - 1) * 0.5; // 스테이지 1: 1.0, 스테이지 2: 1.5, 스테이지 3: 2.0
+    const spawnRate = baseSpawnRate * stageMultiplier;
+    
+    // 적 수 제한 (모바일 성능 최적화)
+    const currentEnemyCount = enemies.filter(e => !e.isBoss).length;
+    if (Math.random() < spawnRate && currentEnemyCount < PERFORMANCE_CONFIG.maxEnemies) {
+        enemies.push(new Enemy(0));
+    }
+    
+    // 아이템 스폰 (스테이지가 높을수록 약간 더 많이) - 확률 절반으로 감소
+    const itemSpawnRate = 0.0025 * (1 + (currentStage - 1) * 0.2); // 0.005 → 0.0025로 절반 감소
+    if (Math.random() < itemSpawnRate) { 
+        items.push(new Item());
+    }
+}
+
+// Floating Text for Damage
+function showDamageText(x, y, damage) {
+    const div = document.createElement('div');
+    div.innerText = `-${damage}`;
+    div.className = 'damage-text';
+    div.style.left = (x + canvas.getBoundingClientRect().left) + 'px';
+    div.style.top = (y + canvas.getBoundingClientRect().top - 30) + 'px';
+    document.body.appendChild(div);
+    setTimeout(() => div.remove(), 800);
+}
+
+function checkCollisions() {
+    // 1. Player Bullets vs Enemies
+    projectiles.forEach(p => {
+        enemies.forEach(e => {
+            // Boss Hit Logic
+            if (e.isBoss) {
+                if (bossActive && gameState === STATE.PLAYING) {
+                    const dist = Math.hypot(p.x - e.x, p.y - e.y);
+                    if (dist < e.width/2 + p.radius) {
+                        p.markedForDeletion = true;
+                        e.hp -= p.damage; // Use projectile damage
+                        
+                        // Show Damage Text
+                        showDamageText(e.x, e.y, p.damage);
+                        
+                        createExplosion(e.x, e.y + 50, '#fbbf24');
+                        score += 1; 
+                        playSound('hit');
+                        
+                        if (e.hp <= 0) {
+                            handleBossDeath(e);
+                        } else {
+                            updateBossHpBar(); 
+                        }
+                    }
+                }
+                return;
+            }
+
+            // Normal Enemy Logic
+            const dist = Math.hypot(p.x - e.x, p.y - e.y);
+            if (dist < e.width/2 + p.radius) {
+                p.markedForDeletion = true;
+                e.markedForDeletion = true;
+                createExplosion(e.x, e.y, '#fbbf24');
+                score += 10; 
+                playSound('hit');
+            }
+        });
+    });
+
+    // 2. Normal Enemies vs Player (Collision)
+    enemies.forEach(e => {
+        if (e.markedForDeletion) return;
+        const dist = Math.hypot(player.x - e.x, player.y - e.y);
+        if (dist < player.width/2 + e.width/4) {
+             if (!e.isBoss) {
+                 e.markedForDeletion = true;
+                 takeDamage();
+                 createExplosion(player.x, player.y, '#ef4444');
+             }
+        }
+    });
+
+    // 3. Enemy Bullets vs Player
+    enemyProjectiles.forEach(ep => {
+        if (ep.markedForDeletion) return;
+        const dist = Math.hypot(player.x - ep.x, player.y - ep.y);
+        if (dist < player.width/2 + ep.radius) {
+            ep.markedForDeletion = true;
+            takeDamage();
+            createExplosion(player.x, player.y, '#ef4444');
+        }
+    });
+    
+    // 4. Items vs Player
+    items.forEach(item => {
+        if (item.markedForDeletion) return;
+        const dist = Math.hypot(player.x - item.x, player.y - item.y);
+        if (dist < player.width/2 + 20) { 
+            item.markedForDeletion = true;
+            if (item.type === 'power') {
+                player.addPower();
+                playSound('powerup');
+            } else {
+                player.addClones(item.value);
+                playSound('powerup');
+            }
+            createExplosion(item.x, item.y, item.color);
+        }
+    });
+}
+
+function createExplosion(x, y, color) {
+    // 파티클 제한 확인
+    if (particles.length >= PERFORMANCE_CONFIG.maxParticles) {
+        return; // 파티클이 너무 많으면 생성 중단
+    }
+    
+    const particleCount = Math.min(
+        PERFORMANCE_CONFIG.particlesPerExplosion,
+        PERFORMANCE_CONFIG.maxParticles - particles.length
+    );
+    
+    for(let i = 0; i < particleCount; i++) {
+        particles.push(new Particle(x, y, color));
+    }
+}
+
+function takeDamage() {
+    player.hp--;
+    updateHearts();
+    playSound('wrong');
+    canvas.style.transform = 'translate(5px, 5px)';
+    setTimeout(() => canvas.style.transform = 'none', 100);
+
+    if (player.hp <= 0) {
+        gameOver();
+    }
+}
+
+function updateHearts() {
+    const hearts = '❤️'.repeat(Math.max(0, player.hp));
+    document.getElementById('hp-display').innerText = hearts;
+}
+
+function updatePowerUpUI() {
+    const cloneUI = document.getElementById('clone-timer-ui');
+    const powerUI = document.getElementById('power-timer-ui');
+    
+    if (player && player.clones > 0) {
+        cloneUI.classList.remove('opacity-0');
+        document.getElementById('clone-count').innerText = player.clones;
+        document.getElementById('clone-time').innerText = Math.ceil(player.cloneTimer);
+    } else {
+        cloneUI.classList.add('opacity-0');
+    }
+    
+    if (player && player.damage > 1) {
+        powerUI.classList.remove('opacity-0');
+        document.getElementById('power-time').innerText = Math.ceil(player.powerTimer);
+    } else {
+        powerUI.classList.add('opacity-0');
+    }
+    
+    // 폭탄 UI 업데이트
+    if (player) {
+        document.getElementById('bomb-count').innerText = player.bombs;
+    }
+}
+
+// 폭탄 사용 (퀴즈 표시)
+function useBomb() {
+    if (!player || player.bombs <= 0) {
+        player.showFloatText('폭탄이 없습니다!', '#ff0000');
+        return;
+    }
+    
+    // 퀴즈 표시
+    showBombQuiz();
+}
+
+function showBombQuiz() {
+    gameState = STATE.QUIZ;
+
+    // problem_generator.js로 문제 생성
+    currentProblem = generateGameProblem();
+    const questionDiv = document.getElementById('bomb-question');
+    const answersDiv = document.getElementById('bomb-answers');
+
+    questionDiv.innerText = currentProblem.question;
+
+    // DocumentFragment 사용하여 버튼을 한 번에 추가 (리플로우 최소화)
+    const fragment = document.createDocumentFragment();
+    currentProblem.choices.forEach(choice => {
+        const btn = document.createElement('button');
+        btn.className = 'answer-btn bg-yellow-400 hover:bg-yellow-300';
+        btn.innerText = choice;
+        btn.onclick = () => checkBombAnswer(choice, currentProblem.answer, btn);
+        fragment.appendChild(btn);
+    });
+
+    // 한 번의 DOM 조작으로 모든 버튼 추가
+    answersDiv.innerHTML = '';
+    answersDiv.appendChild(fragment);
+
+    // requestAnimationFrame으로 DOM 업데이트 지연 (모바일 최적화)
+    requestAnimationFrame(() => {
+        document.getElementById('bomb-quiz-overlay').classList.remove('hidden');
+    });
+}
+
+function checkBombAnswer(selected, correct, btnElement) {
+    const bombWrongFeedback = document.getElementById('bomb-wrong-feedback');
+    const bombCorrectFeedback = document.getElementById('bomb-correct-feedback');
+    const bombCorrectAnswer = document.getElementById('bomb-correct-answer');
+    const bombExplanationText = document.getElementById('bomb-explanation-text');
+    
+    // 통계 업데이트
+    gameStats.totalQuestions++;
+    
+    if (selected === correct) {
+        // 정답 처리
+        gameStats.correctAnswers++;
+        gameStats.combo++;
+        if (gameStats.combo > gameStats.maxCombo) {
+            gameStats.maxCombo = gameStats.combo;
+        }
+        updateComboDisplay();
+        
+        btnElement.classList.add('correct');
+        playSound('correct');
+        
+        // 정답 피드백 표시
+        bombCorrectFeedback.classList.remove('hidden');
+        
+        // 폭탄 발동!
+        player.bombs--;
+        updatePowerUpUI();
+        
+        setTimeout(() => {
+            // requestAnimationFrame으로 DOM 업데이트 지연 (모바일 최적화)
+            requestAnimationFrame(() => {
+                document.getElementById('bomb-quiz-overlay').classList.add('hidden');
+                bombWrongFeedback.classList.add('hidden'); // 피드백 숨김
+                bombCorrectFeedback.classList.add('hidden'); // 정답 피드백 숨김
+                activateBomb();
+                gameState = STATE.PLAYING;
+            });
+        }, 800); // 정답 피드백 표시 시간
+    } else {
+        // 오답 처리
+        gameStats.wrongAnswers++;
+        gameStats.combo = 0; // 콤보 리셋
+        updateComboDisplay();
+        
+        // 틀린 문제 저장
+        gameStats.wrongProblems.push({
+            question: currentProblem.question,
+            answer: currentProblem.answer,
+            userAnswer: selected
+        });
+
+        btnElement.classList.add('wrong');
+        playSound('wrong');
+
+        // 정답과 풀이 표시
+        bombCorrectAnswer.innerText = `정답: ${correct}`;
+        bombExplanationText.innerText = currentProblem.explanation;
+        bombExplanationText.style.whiteSpace = 'pre-line';
+        bombWrongFeedback.classList.remove('hidden');
+
+        // 자동 닫기 제거 - 사용자가 "계속하기" 버튼을 눌러야 함
+    }
+}
+
+function activateBomb() {
+    // 화면 내 모든 적 제거 (보스 제외)
+    const enemiesBeforeBomb = enemies.length;
+    
+    enemies.forEach(e => {
+        if (!e.isBoss) {
+            e.markedForDeletion = true;
+            // 폭발 이펙트
+            for(let i = 0; i < 5; i++) {
+                particles.push(new Particle(e.x, e.y, '#ff6600'));
+            }
+        }
+    });
+    
+    // 적 발사체도 모두 제거
+    enemyProjectiles.forEach(ep => ep.markedForDeletion = true);
+    
+    // 폭탄 이펙트 표시
+    player.showFloatText('💥 BOOM! 💥', '#ff6600');
+    playSound('explosion');
+    
+    console.log(`💣 폭탄 발동! ${enemiesBeforeBomb}개의 적 제거`);
+}
+
+function triggerBossBattle(bossEntity) {
+    bossActive = true;
+    currentBoss = bossEntity;
+    
+    let title = "MID BOSS";
+    if (bossEntity.tier >= 3) title = "FINAL BOSS";
+    
+    document.getElementById('boss-title').innerText = title;
+    document.getElementById('boss-hud').classList.remove('hidden');
+    document.getElementById('quiz-countdown').classList.remove('hidden');
+    updateBossHpBar();
+    
+    // 첫 번째 공격 시간도 스테이지별로 단축 (스테이지 1: 3초, 스테이지 2: 2.5초, 스테이지 3: 2초)
+    const firstAttackDelay = 3 - (currentStage - 1) * 0.5;
+    bossQuizTimer = Math.max(firstAttackDelay, 2);
+}
+
+function show3DBoss(stage) {
+    // 3D 모델 제거됨 - 이모지로 대체
+}
+
+function hide3DBoss() {
+    // 3D 모델 제거됨 - 이모지로 대체
+}
+
+
+function updateBossHpBar() {
+    // 보스가 없거나 죽었으면 업데이트하지 않음
+    if (!bossActive || !currentBoss || currentBoss.hp <= 0) {
+        document.getElementById('boss-hud').classList.add('hidden');
+        return;
+    }
+    // Ensure numbers are safe integers
+    const current = Math.max(0, Math.ceil(currentBoss.hp));
+    const max = Math.ceil(currentBoss.maxHp);
+    const pct = (current / max) * 100;
+    
+    document.getElementById('boss-hp-bar').style.width = `${pct}%`;
+    document.getElementById('boss-hp-text').innerText = `${current} / ${max}`;
+}
+
+function showQuiz() {
+    // 보스가 없거나 죽었으면 퀴즈를 표시하지 않음
+    if (!bossActive || !currentBoss || currentBoss.hp <= 0) {
+        return;
+    }
+
+    gameState = STATE.QUIZ;
+
+    // problem_generator.js로 문제 생성
+    currentProblem = generateGameProblem();
+    const quizOverlay = document.getElementById('quiz-overlay');
+    const qText = document.getElementById('question-text');
+    const answersContainer = document.getElementById('answers-container');
+    const msg = document.getElementById('quiz-msg');
+
+    msg.innerText = `수학 공격 방어! (성공시 큰 데미지)`;
+    qText.innerText = currentProblem.question;
+
+    // DocumentFragment 사용하여 버튼을 한 번에 추가 (리플로우 최소화)
+    const fragment = document.createDocumentFragment();
+    currentProblem.choices.forEach(choice => {
+        const btn = document.createElement('button');
+        btn.className = 'answer-btn';
+        btn.innerText = choice;
+        btn.onclick = () => checkAnswer(choice, currentProblem.answer, btn);
+        fragment.appendChild(btn);
+    });
+
+    // 한 번의 DOM 조작으로 모든 버튼 추가
+    answersContainer.innerHTML = '';
+    answersContainer.appendChild(fragment);
+
+    // requestAnimationFrame으로 DOM 업데이트 지연 (모바일 최적화)
+    requestAnimationFrame(() => {
+        quizOverlay.classList.remove('hidden');
+    });
+}
+
+// 콤보 표시 업데이트
+function updateComboDisplay() {
+    const comboDisplay = document.getElementById('combo-display');
+    const comboCount = document.getElementById('combo-count');
+    
+    if (gameStats.combo >= 3) {
+        comboDisplay.classList.remove('hidden');
+        comboCount.innerText = gameStats.combo;
+    } else {
+        comboDisplay.classList.add('hidden');
+    }
+}
+
+// 게임 종료 시 통계 표시
+function displayGameStats(isVictory = false) {
+    const prefix = isVictory ? 'vic-' : '';
+    
+    document.getElementById(prefix + 'stats-total').innerText = gameStats.totalQuestions;
+    document.getElementById(prefix + 'stats-correct').innerText = gameStats.correctAnswers;
+    document.getElementById(prefix + 'stats-wrong').innerText = gameStats.wrongAnswers;
+    
+    const accuracy = gameStats.totalQuestions > 0 
+        ? Math.round((gameStats.correctAnswers / gameStats.totalQuestions) * 100) 
+        : 0;
+    document.getElementById(prefix + 'stats-accuracy').innerText = accuracy + '%';
+    document.getElementById(prefix + 'stats-max-combo').innerText = gameStats.maxCombo;
+    
+    // 틀린 문제 표시
+    if (gameStats.wrongProblems.length > 0) {
+        const section = document.getElementById(prefix + 'wrong-problems-section');
+        const list = document.getElementById(prefix + 'wrong-problems-list');
+        
+        section.classList.remove('hidden');
+        list.innerHTML = gameStats.wrongProblems.map((problem, index) => 
+            `<div class="text-white mb-2">
+                ${index + 1}. ${problem.question} = ?
+                <span class="text-red-400">(내 답: ${problem.userAnswer})</span>
+                <span class="text-green-400">(정답: ${problem.answer})</span>
+            </div>`
+        ).join('');
+    }
+}
+
+// 스테이지 알림 표시 함수
+function showStageAnnouncement(stage) {
+    const announcementDiv = document.getElementById('stage-announcement');
+    const stageText = document.getElementById('stage-text');
+    const stageSubtitle = document.getElementById('stage-subtitle');
+    
+    // 스테이지별 텍스트 설정
+    let mainText = `STAGE ${stage}`;
+    let subtitle = '시작!';
+    
+    if (stage === 1) {
+        subtitle = '여행의 시작!';
+    } else if (stage === 2) {
+        subtitle = '더 강한 적들!';
+    } else if (stage === 3) {
+        subtitle = '최후의 결전!';
+    }
+    
+    stageText.innerText = mainText;
+    stageSubtitle.innerText = subtitle;
+    
+    // 애니메이션 클래스 초기화
+    stageText.classList.remove('fade-out');
+    stageSubtitle.classList.remove('fade-out');
+    
+    // 오버레이 표시
+    announcementDiv.classList.remove('hidden');
+    
+    // 2초 후 페이드 아웃 시작
+    setTimeout(() => {
+        stageText.classList.add('fade-out');
+        stageSubtitle.classList.add('fade-out');
+        
+        // 페이드 아웃 애니메이션 완료 후 숨김
+        setTimeout(() => {
+            announcementDiv.classList.add('hidden');
+        }, 500);
+    }, 2000);
+}
+
+// 계속하기 버튼 함수들
+function continueGame() {
+    // requestAnimationFrame으로 DOM 업데이트 지연 (모바일 최적화)
+    requestAnimationFrame(() => {
+        const wrongFeedback = document.getElementById('wrong-feedback');
+        document.getElementById('quiz-overlay').classList.add('hidden');
+        wrongFeedback.classList.add('hidden');
+        gameState = STATE.PLAYING;
+        if (bossActive && currentBoss && currentBoss.hp > 0) {
+            const stageQuizInterval = BOSS_QUIZ_INTERVAL - (currentStage - 1) * 1;
+            bossQuizTimer = Math.max(stageQuizInterval, 2);
+        }
+    });
+}
+
+function continueBombQuiz() {
+    // requestAnimationFrame으로 DOM 업데이트 지연 (모바일 최적화)
+    requestAnimationFrame(() => {
+        const bombWrongFeedback = document.getElementById('bomb-wrong-feedback');
+        bombWrongFeedback.classList.add('hidden');
+        document.getElementById('bomb-quiz-overlay').classList.add('hidden');
+        gameState = STATE.PLAYING;
+    });
+}
+
+function checkAnswer(selected, correct, btnElement) {
+    const wrongFeedback = document.getElementById('wrong-feedback');
+    const correctFeedback = document.getElementById('correct-feedback');
+    const correctAnswerText = document.getElementById('correct-answer-text');
+    const explanationText = document.getElementById('explanation-text');
+    
+    // 통계 업데이트
+    gameStats.totalQuestions++;
+    
+    if (selected === correct) {
+        // 정답 처리
+        gameStats.correctAnswers++;
+        gameStats.combo++;
+        if (gameStats.combo > gameStats.maxCombo) {
+            gameStats.maxCombo = gameStats.combo;
+        }
+        updateComboDisplay();
+        
+        btnElement.classList.add('correct');
+        playSound('correct');
+        
+        // 정답 피드백 표시
+        correctFeedback.classList.remove('hidden');
+        
+        // 콤보 보너스 (3콤보 이상부터)
+        if (gameStats.combo >= 3) {
+            score += gameStats.combo * 10; // 콤보당 10점 보너스
+            document.getElementById('score').innerText = score;
+            player.showFloatText(`+${gameStats.combo * 10} 콤보 보너스!`, '#fbbf24');
+        }
+        
+        setTimeout(() => {
+            // requestAnimationFrame으로 DOM 업데이트 지연 (모바일 최적화)
+            requestAnimationFrame(() => {
+                // Close Quiz
+                document.getElementById('quiz-overlay').classList.add('hidden');
+                wrongFeedback.classList.add('hidden'); // 피드백 숨김
+                correctFeedback.classList.add('hidden'); // 정답 피드백 숨김
+                
+                // Damage Boss Massive Amount - 보스가 살아있을 때만 데미지
+                if (bossActive && currentBoss && currentBoss.hp > 0) {
+                    const quizDamage = 50; // Big Damage
+                    currentBoss.hp -= quizDamage;
+                    showDamageText(currentBoss.x, currentBoss.y, quizDamage); // Show big damage
+                    createExplosion(currentBoss.x, currentBoss.y, '#8b5cf6');
+                    updateBossHpBar();
+                    
+                    if (currentBoss.hp <= 0) {
+                        handleBossDeath(currentBoss);
+                    } else {
+                        // Resume Fight - 스테이지별 퀴즈 간격 (스테이지 1: 5초, 스테이지 2: 4초, 스테이지 3: 3초)
+                        gameState = STATE.PLAYING;
+                        const stageQuizInterval = BOSS_QUIZ_INTERVAL - (currentStage - 1) * 1;
+                        bossQuizTimer = Math.max(stageQuizInterval, 2); // 최소 2초
+                    }
+                } else {
+                    // 보스가 죽었으면 게임 상태만 복귀
+                    gameState = STATE.PLAYING;
+                }
+            });
+        }, 800); // 정답 피드백 표시 시간
+    } else {
+        // 오답 처리
+        gameStats.wrongAnswers++;
+        gameStats.combo = 0; // 콤보 리셋
+        updateComboDisplay();
+        
+        // 틀린 문제 저장
+        gameStats.wrongProblems.push({
+            question: currentProblem.question,
+            answer: currentProblem.answer,
+            userAnswer: selected
+        });
+
+        btnElement.classList.add('wrong');
+        playSound('wrong');
+
+        // 정답과 풀이 표시
+        correctAnswerText.innerText = `정답: ${correct}`;
+        explanationText.innerText = currentProblem.explanation;
+        explanationText.style.whiteSpace = 'pre-line';
+        wrongFeedback.classList.remove('hidden');
+
+        // 자동 닫기 제거 - 사용자가 "계속하기" 버튼을 눌러야 함
+    }
+}
+
+function handleBossDeath(boss) {
+    console.log(`💀 보스 처치! Stage: ${currentStage}, Tier: ${boss.tier}, MidBossCount: ${midBossCount}`);
+    
+    boss.markedForDeletion = true;
+    
+    // 보스를 즉시 enemies 배열에서 제거
+    const bossIndex = enemies.indexOf(boss);
+    if (bossIndex > -1) {
+        enemies.splice(bossIndex, 1);
+        console.log(`✅ 보스를 배열에서 즉시 제거함`);
+    }
+    
+    bossActive = false;
+    currentBoss = null;
+    
+    // 보스 HP UI 즉시 숨김
+    document.getElementById('boss-hud').classList.add('hidden');
+    document.getElementById('quiz-overlay').classList.add('hidden');
+    bossQuizTimer = 9999; // 퀴즈 타이머 중지
+    
+    // Clear enemy projectiles when boss dies
+    enemyProjectiles = [];
+    
+    score += (boss.tier >= 3 ? 5000 : 200 * boss.tier);
+    
+    if (boss.tier >= 3) {
+        console.log(`🏆 최종 보스 처치! 다음 행동: ${currentStage >= 3 ? '승리!' : '다음 스테이지'}, 현재 midBossCount: ${midBossCount}`);
+        // 최종 보스 처치 시 다음 스테이지로 진행 또는 승리
+        if (currentStage >= 3) {
+            // 스테이지 3 완료 시 승리
+            victory();
+        } else {
+            // 다음 스테이지로 진행
+            const prevStage = currentStage;
+            const prevMidBossCount = midBossCount;
+            
+            currentStage++;
+            midBossCount = 0; // 미드 보스 카운트 초기화
+            nextBossTier = 1; // 다음 스테이지의 첫 번째 보스로 리셋
+            nextBossDistance = distance + 1000; // 거리 단축
+            
+            console.log(`➡️ 스테이지 전환: ${prevStage} → ${currentStage}`);
+            console.log(`   MidBossCount 초기화: ${prevMidBossCount} → ${midBossCount}`);
+            console.log(`   NextTier: ${nextBossTier}, NextDistance: ${Math.floor(nextBossDistance)}`);
+            
+            document.getElementById('stage-display').innerText = `Stage ${currentStage}`;
+            
+            // 멋진 스테이지 알림 표시
+            showStageAnnouncement(currentStage);
+            
+            gameState = STATE.PLAYING;
+        }
+    } else {
+        // 미드 보스 처치
+        const prevCount = midBossCount;
+        midBossCount++;
+        gameState = STATE.PLAYING;
+        
+        console.log(`📊 미드보스 카운트 업데이트: ${prevCount} → ${midBossCount} (현재 스테이지: ${currentStage})`);
+        
+        // 미드 보스 2번 처치 후 최종 보스
+        if (midBossCount >= 2) {
+            nextBossTier = 3; // 최종 보스
+            nextBossDistance = distance + 1000; // 거리 단축
+            console.log(`⚔️ 미드 보스 ${midBossCount}번 처치! 다음은 최종 보스 (Tier 3), NextDistance: ${Math.floor(nextBossDistance)}, CurrentDistance: ${Math.floor(distance)}`);
+        } else {
+            nextBossTier = 1; // 다음 미드 보스도 tier 1 (총 2번 등장)
+            nextBossDistance = distance + 1000; // 거리 단축
+            console.log(`⚔️ 미드 보스 ${midBossCount}번 처치! 다음은 미드 보스 (Tier 1), NextDistance: ${Math.floor(nextBossDistance)}, CurrentDistance: ${Math.floor(distance)}`);
+        }
+    }
+}
+
+function loop(timestamp) {
+    let dt = (timestamp - lastTime) / 1000;
+    
+    // 모바일 최적화: 델타타임이 너무 크면 제한 (프레임 드롭 방지)
+    dt = Math.min(dt, 0.1); // 최대 100ms (10 FPS)
+    lastTime = timestamp;
+
+    if (gameState === STATE.PLAYING || gameState === STATE.QUIZ) {
+        
+        // Draw Background - 스테이지별 배경색
+        let bgColor = '#0f172a'; // Stage 1: 파란색 우주
+        if (currentStage === 2) {
+            bgColor = '#1a0a2e'; // Stage 2: 보라색 우주
+        } else if (currentStage === 3) {
+            bgColor = '#0a1628'; // Stage 3: 빨강-주황 우주
+        }
+        ctx.fillStyle = bgColor;
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        // Draw Nebulas (모바일 최적화: 그라디언트 대신 단순 색상 사용)
+        if (isMobile) {
+            // 모바일: 단순 원으로 그리기 (그라디언트는 무거움)
+            nebulas.forEach(n => {
+                ctx.fillStyle = n.color;
+                ctx.beginPath();
+                ctx.arc(n.x, n.y, n.radius, 0, Math.PI*2);
+                ctx.fill();
+            });
+        } else {
+            // 데스크톱: 그라디언트 사용
+            nebulas.forEach(n => {
+                const g = ctx.createRadialGradient(n.x, n.y, 0, n.x, n.y, n.radius);
+                g.addColorStop(0, n.color);
+                g.addColorStop(1, 'transparent');
+                ctx.fillStyle = g;
+                ctx.beginPath();
+                ctx.arc(n.x, n.y, n.radius, 0, Math.PI*2);
+                ctx.fill();
+            });
+        }
+
+        // Draw Background Symbols
+        ctx.fillStyle = '#ffffff';
+        bgSymbols.forEach(s => {
+            ctx.globalAlpha = s.alpha;
+            ctx.font = `${s.size}px Arial`;
+            ctx.textAlign = 'center';
+            ctx.fillText(s.text, s.x, s.y);
+        });
+
+        // Draw Stars
+        stars.forEach(star => {
+            ctx.globalAlpha = star.alpha;
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath();
+            ctx.arc(star.x, star.y, star.size, 0, Math.PI*2);
+            ctx.fill();
+        });
+        ctx.globalAlpha = 1.0;
+
+        items.forEach(i => i.draw(ctx));
+        enemyProjectiles.forEach(ep => ep.draw(ctx)); 
+        player.draw(ctx);
+        projectiles.forEach(p => p.draw(ctx));
+        enemies.forEach(e => e.draw(ctx));
+        particles.forEach(p => p.draw(ctx));
+    }
+
+    if (gameState === STATE.PLAYING) {
+        // Update Background
+        // Nebulas (Slowly drift)
+        nebulas.forEach(n => {
+            n.y += n.vy * dt;
+            if(n.y - n.radius > canvas.height) {
+                n.y = -n.radius;
+                n.x = Math.random() * canvas.width;
+            }
+        });
+        
+        // Bg Symbols
+        bgSymbols.forEach(s => {
+            s.y += (speed * 0.3 * dt) * s.speedFactor;
+            if(s.y > canvas.height + 50) {
+                s.y = -50;
+                s.x = Math.random() * canvas.width;
+            }
+        });
+
+        // Stars
+        stars.forEach(star => {
+            star.y += (speed * 0.5 * dt) * star.speedFactor; 
+            if (star.y > canvas.height) {
+                star.y = 0;
+                star.x = Math.random() * canvas.width;
+            }
+        });
+
+        player.update(dt);
+        
+        // 배열 필터링 최적화: 뒤에서부터 제거 (인덱스 유지)
+        projectiles.forEach(p => p.update(dt));
+        for (let i = projectiles.length - 1; i >= 0; i--) {
+            if (projectiles[i].markedForDeletion) {
+                projectiles.splice(i, 1);
+            }
+        }
+
+        enemyProjectiles.forEach(ep => ep.update(dt));
+        for (let i = enemyProjectiles.length - 1; i >= 0; i--) {
+            if (enemyProjectiles[i].markedForDeletion) {
+                enemyProjectiles.splice(i, 1);
+            }
+        }
+
+        enemies.forEach(e => e.update(dt));
+        for (let i = enemies.length - 1; i >= 0; i--) {
+            if (enemies[i].markedForDeletion) {
+                enemies.splice(i, 1);
+            }
+        }
+        
+        items.forEach(i => i.update(dt));
+        for (let i = items.length - 1; i >= 0; i--) {
+            if (items[i].markedForDeletion) {
+                items.splice(i, 1);
+            }
+        }
+
+        particles.forEach(p => p.update(dt));
+        for (let i = particles.length - 1; i >= 0; i--) {
+            if (particles[i].life <= 0) {
+                particles.splice(i, 1);
+            }
+        }
+
+        spawnEntities();
+        checkCollisions();
+
+        distance += speed * dt;
+        
+        // DOM 업데이트 throttling (모바일 최적화)
+        const now = performance.now();
+        const shouldUpdateDom = (now - lastDomUpdate >= PERFORMANCE_CONFIG.domUpdateInterval);
+        
+        if (shouldUpdateDom) {
+            if (cachedScore !== score) {
+                document.getElementById('score').innerText = score;
+                cachedScore = score;
+            }
+            lastDomUpdate = now;
+        }
+
+        // Boss Quiz Timer Logic - 보스가 살아있을 때만 업데이트
+        if (bossActive && currentBoss && currentBoss.hp > 0) {
+            bossQuizTimer -= dt;
+            if (bossQuizTimer <= 0) {
+                showQuiz();
+            }
+            // 타이머 DOM 업데이트도 throttling 적용
+            if (shouldUpdateDom) {
+                document.getElementById('next-quiz-time').innerText = Math.ceil(bossQuizTimer);
+            }
+        } else if (!bossActive || !currentBoss) {
+            // 보스가 죽었으면 HP UI 숨김
+            document.getElementById('boss-hud').classList.add('hidden');
+        }
+        
+        // 게임 오버/승리 화면 점수는 즉시 업데이트 (사용자 경험)
+        // (이 부분은 게임 종료 시에만 호출되므로 성능 영향 없음)
+    }
+
+    requestAnimationFrame(loop);
+}
+
+// 학년 선택 후 영역 선택 화면으로
+function showUnitSelect(selectedGrade) {
+    grade = selectedGrade;
+
+    // 선택한 학년 표시
+    document.getElementById('selected-grade-text').innerText = `${grade}학년`;
+
+    // 영역 버튼 생성 (UNIT_MENU 기반)
+    const container = document.getElementById('unit-buttons-container');
+    container.innerHTML = '';
+
+    const gradeData = UNIT_MENU[grade];
+
+    // 전체 버튼
+    const allBtn = document.createElement('button');
+    allBtn.className = 'grade-btn text-lg py-3';
+    allBtn.innerHTML = `🎯 ${grade}학년 전체`;
+    allBtn.onclick = () => selectUnit('all');
+    container.appendChild(allBtn);
+
+    // 학기별 단원 버튼
+    gradeData.semesters.forEach(semester => {
+        const semLabel = document.createElement('p');
+        semLabel.className = 'text-yellow-300 text-sm font-bold mt-3 mb-1 text-left';
+        semLabel.textContent = `📅 ${semester.label}`;
+        container.appendChild(semLabel);
+
+        semester.units.forEach(unit => {
+            const btn = document.createElement('button');
+            btn.className = 'grade-btn text-base py-3';
+            btn.innerHTML = unit.name;
+            btn.onclick = () => selectUnit(unit.id);
+            container.appendChild(btn);
+        });
+    });
+
+    // 화면 전환
+    document.getElementById('start-screen').classList.add('hidden');
+    document.getElementById('unit-select-screen').classList.remove('hidden');
+}
+
+// 영역 선택 후 플레이어 선택으로
+function selectUnit(unitId) {
+    selectedUnit = unitId;
+    document.getElementById('unit-select-screen').classList.add('hidden');
+    document.getElementById('player-select-screen').classList.remove('hidden');
+}
+
+// 학년 선택으로 돌아가기
+function backToGradeSelect() {
+    document.getElementById('unit-select-screen').classList.add('hidden');
+    document.getElementById('start-screen').classList.remove('hidden');
+}
+
+function selectPlayer(type) {
+    playerType = type;
+    document.getElementById('player-select-screen').classList.add('hidden');
+    document.getElementById('hud').classList.remove('hidden');
+    document.getElementById('hud').classList.add('flex');
+    
+    resize();
+    initGame();
+    gameState = STATE.PLAYING;
+    lastTime = performance.now();
+    requestAnimationFrame(loop);
+}
+
+function backToUnitSelect() {
+    document.getElementById('player-select-screen').classList.add('hidden');
+    document.getElementById('unit-select-screen').classList.remove('hidden');
+}
+
+function startGame(selectedGrade) {
+    grade = selectedGrade;
+    document.getElementById('start-screen').classList.add('hidden');
+    document.getElementById('hud').classList.remove('hidden');
+    document.getElementById('hud').classList.add('flex');
+    
+    resize();
+    initGame();
+    gameState = STATE.PLAYING;
+    lastTime = performance.now();
+    requestAnimationFrame(loop);
+}
+
+function gameOver() {
+    gameState = STATE.GAMEOVER;
+    document.getElementById('game-over-screen').classList.remove('hidden');
+    document.getElementById('go-score').innerText = `최종 점수: ${score}`;
+    document.getElementById('boss-hud').classList.add('hidden');
+    document.getElementById('quiz-overlay').classList.add('hidden');
+    
+    // 통계 표시
+    displayGameStats(false);
+}
+
+function victory() {
+    gameState = STATE.VICTORY;
+    document.getElementById('victory-screen').classList.remove('hidden');
+    document.getElementById('vic-score').innerText = `Score: ${score}`;
+    document.getElementById('boss-hud').classList.add('hidden');
+    document.getElementById('quiz-overlay').classList.add('hidden');
+    
+    // 통계 표시
+    displayGameStats(true);
+}
+
+function resetGame() {
+    document.getElementById('game-over-screen').classList.add('hidden');
+    document.getElementById('victory-screen').classList.add('hidden');
+    document.getElementById('player-select-screen').classList.add('hidden');
+    document.getElementById('start-screen').classList.remove('hidden'); // 학년 선택 화면으로
+    document.getElementById('hud').classList.add('hidden');
+    document.getElementById('boss-hud').classList.add('hidden');
+    document.getElementById('warning-layer').classList.add('hidden');
+}
+
+// Global functions for HTML access
+window.submitMyScore = async (isVictory = false) => {
+    const inputId = isVictory ? 'vic-player-name' : 'player-name';
+    const name = document.getElementById(inputId).value;
+    if (!name) {
+        alert("이름을 입력해주세요!");
+        return;
+    }
+    if(window.submitScoreToFirebase) {
+        const result = await window.submitScoreToFirebase(name, score);
+        if (result) {
+            // 점수 등록 성공 후 랭킹 표시
+            await window.showRanking(result.name, result.score);
+        }
+    } else {
+        alert("랭킹 서버 연결 중입니다...");
+    }
+};
+
+window.showRanking = async (myName = null, myScore = null) => {
+    document.getElementById('ranking-overlay').classList.remove('hidden');
+    const list = document.getElementById('ranking-list');
+    const myRankSection = document.getElementById('my-rank-section');
+    const myRankText = document.getElementById('my-rank-text');
+    
+    list.innerHTML = '<p class="text-center text-gray-400">로딩중...</p>';
+    myRankSection.classList.add('hidden');
+    
+    if(window.fetchLeaderboardFromFirebase) {
+        const ranks = await window.fetchLeaderboardFromFirebase();
+        list.innerHTML = '';
+        
+        if(ranks.length === 0) {
+            list.innerHTML = '<p class="text-center text-gray-400">등록된 랭킹이 없습니다.</p>';
+            return;
+        }
+        
+        // 상위 10위까지 표시
+        const top10 = ranks.slice(0, 10);
+        top10.forEach((r, idx) => {
+            const div = document.createElement('div');
+            div.className = 'rank-item';
+            div.innerHTML = `<span>${idx+1}. ${r.name}</span> <span>${r.score}점</span>`;
+            list.appendChild(div);
+        });
+        
+        // 내 순위 계산 및 표시
+        if (myName && myScore !== null) {
+            const myRankIndex = ranks.findIndex(r => r.name === myName && r.score === myScore);
+            if (myRankIndex !== -1) {
+                const myRank = myRankIndex + 1;
+                myRankText.innerText = `${myRank}위 (${myScore}점)`;
+                myRankSection.classList.remove('hidden');
+            }
+        }
+    } else {
+        list.innerHTML = '<p class="text-center text-red-400">서버 연결 실패</p>';
+    }
+};
+
+window.closeRanking = () => {
+    document.getElementById('ranking-overlay').classList.add('hidden');
+};
+
+// 플레이어 선택 화면 미리보기 그리기
+function drawPlayerPreviews() {
+    const types = [
+        { id: 'preview-fighter', type: 'fighter', color: '#3b82f6', accent: '#1e40af' },
+        { id: 'preview-rocket', type: 'rocket', color: '#ef4444', accent: '#991b1b' },
+        { id: 'preview-drone', type: 'drone', color: '#22c55e', accent: '#15803d' }
+    ];
+    
+    types.forEach(({ id, type, color, accent }) => {
+        const canvas = document.getElementById(id);
+        if (!canvas) return;
+        
+        const ctx = canvas.getContext('2d');
+        const centerX = 90;  // 중앙 유지
+        const centerY = 110; // 약간 아래로
+        const scale = 2.5;   // 2.5배 확대
+        
+        ctx.clearRect(0, 0, 180, 180);
+        ctx.strokeStyle = '#000';
+        ctx.lineWidth = 4;  // 2.5 * 1.6 (더 굵게)
+        ctx.lineJoin = 'round';
+        ctx.lineCap = 'round';
+        
+        if (type === 'fighter') {
+            // 전투기 (2.5배)
+            ctx.fillStyle = color;
+            ctx.beginPath();
+            ctx.moveTo(centerX, centerY - 55);  // -22 * 2.5
+            ctx.lineTo(centerX - 40, centerY + 25);  // -16, +10 * 2.5
+            ctx.lineTo(centerX - 30, centerY + 37.5);
+            ctx.lineTo(centerX + 30, centerY + 37.5);
+            ctx.lineTo(centerX + 40, centerY + 25);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+            
+            ctx.fillStyle = '#60a5fa';
+            ctx.beginPath();
+            ctx.arc(centerX, centerY - 20, 15, 0, Math.PI * 2);  // -8, 6 * 2.5
+            ctx.fill();
+            ctx.stroke();
+            
+            ctx.fillStyle = accent;
+            ctx.beginPath();
+            ctx.moveTo(centerX - 20, centerY);
+            ctx.lineTo(centerX - 55, centerY + 12.5);
+            ctx.lineTo(centerX - 50, centerY + 30);
+            ctx.lineTo(centerX - 25, centerY + 20);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+            
+            ctx.beginPath();
+            ctx.moveTo(centerX + 20, centerY);
+            ctx.lineTo(centerX + 55, centerY + 12.5);
+            ctx.lineTo(centerX + 50, centerY + 30);
+            ctx.lineTo(centerX + 25, centerY + 20);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+            
+        } else if (type === 'rocket') {
+            // 로켓 (2.5배)
+            ctx.fillStyle = color;
+            ctx.beginPath();
+            ctx.moveTo(centerX, centerY - 62.5);  // -25 * 2.5
+            ctx.lineTo(centerX - 25, centerY);  // -10 * 2.5
+            ctx.lineTo(centerX - 20, centerY + 37.5);  // -8, +15 * 2.5
+            ctx.lineTo(centerX + 20, centerY + 37.5);
+            ctx.lineTo(centerX + 25, centerY);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+            
+            ctx.fillStyle = '#fca5a5';
+            for (let i = 0; i < 3; i++) {
+                ctx.beginPath();
+                ctx.arc(centerX, centerY - 37.5 + i * 20, 7.5, 0, Math.PI * 2);  // -15 + i*8, 3 * 2.5
+                ctx.fill();
+                ctx.stroke();
+            }
+            
+            ctx.fillStyle = accent;
+            ctx.beginPath();
+            ctx.moveTo(centerX - 20, centerY + 12.5);
+            ctx.lineTo(centerX - 37.5, centerY + 25);
+            ctx.lineTo(centerX - 20, centerY + 30);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+            
+            ctx.beginPath();
+            ctx.moveTo(centerX + 20, centerY + 12.5);
+            ctx.lineTo(centerX + 37.5, centerY + 25);
+            ctx.lineTo(centerX + 20, centerY + 30);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+            
+        } else if (type === 'drone') {
+            // 드론 (2.5배)
+            ctx.fillStyle = color;
+            ctx.beginPath();
+            ctx.moveTo(centerX, centerY - 45);  // -18 * 2.5
+            ctx.lineTo(centerX + 30, centerY - 22.5);  // 12, -9 * 2.5
+            ctx.lineTo(centerX + 30, centerY + 22.5);
+            ctx.lineTo(centerX, centerY + 45);
+            ctx.lineTo(centerX - 30, centerY + 22.5);
+            ctx.lineTo(centerX - 30, centerY - 22.5);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+            
+            ctx.fillStyle = '#86efac';
+            ctx.beginPath();
+            ctx.arc(centerX, centerY, 15, 0, Math.PI * 2);  // 6 * 2.5
+            ctx.fill();
+            ctx.stroke();
+            
+            ctx.fillStyle = accent;
+            ctx.beginPath();
+            ctx.arc(centerX - 45, centerY, 10, 0, Math.PI * 2);  // -18, 4 * 2.5
+            ctx.fill();
+            ctx.stroke();
+            
+            ctx.beginPath();
+            ctx.arc(centerX + 45, centerY, 10, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+        }
+        
+        // 엔진 불꽃 (2.5배)
+        const flameColors = ['#ff6b00', '#ff9500', '#ffd700'];
+        for (let i = 0; i < 3; i++) {
+            ctx.fillStyle = flameColors[i];
+            ctx.beginPath();
+            ctx.moveTo(centerX - 15 + i * 5, centerY + 37.5);  // -6+i*2, +15 * 2.5
+            ctx.lineTo(centerX - 10 + i * 5, centerY + 62.5 - i * 5);  // -4+i*2, +25-i*2 * 2.5
+            ctx.lineTo(centerX - 5 + i * 5, centerY + 37.5);
+            ctx.closePath();
+            ctx.fill();
+            if (i === 0) ctx.stroke();
+        }
+    });
+}
+
+resize();
+drawPlayerPreviews();
+
+</script>
+</body>
+</html>

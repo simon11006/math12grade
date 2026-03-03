@@ -1,0 +1,649 @@
+@import url('https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;700&display=swap');
+
+body {
+    font-family: 'Jua', sans-serif;
+    overflow: hidden;
+    background-color: #0f172a; 
+    touch-action: none; 
+}
+
+#game-container {
+    position: relative;
+    width: 100%;
+    height: 100vh;
+    max-width: 600px; 
+    margin: 0 auto;
+    background: linear-gradient(to bottom, #0f172a, #1e1b4b); 
+    overflow: hidden;
+    box-shadow: 0 0 20px rgba(0,0,0,0.5);
+}
+
+canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    filter: contrast(1.05) saturate(1.1);
+}
+
+/* UI Overlays */
+#quiz-overlay,
+#bomb-quiz-overlay {
+    will-change: opacity, transform; /* GPU 가속 (모바일 최적화) */
+    transform: translateZ(0); /* 하드웨어 가속 강제 */
+}
+
+.ui-layer {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+}
+
+.interactive {
+    pointer-events: auto;
+}
+
+.hidden {
+    display: none !important;
+}
+
+/* Start Screen */
+.player-select-btn {
+    border: 4px solid rgba(255, 255, 255, 0.3);
+    border-radius: 16px;
+    padding: 20px;
+    color: white;
+    text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.8);
+    transition: all 0.2s;
+    cursor: pointer;
+    box-shadow: 0 6px 0 rgba(0, 0, 0, 0.3);
+}
+.player-select-btn:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 10px 0 rgba(0, 0, 0, 0.3);
+    border-color: rgba(255, 255, 255, 0.6);
+}
+.player-select-btn:active {
+    transform: translateY(2px);
+    box-shadow: 0 4px 0 rgba(0, 0, 0, 0.3);
+}
+
+.grade-btn {
+    background: linear-gradient(to bottom, #4ade80, #22c55e);
+    border: 4px solid #15803d;
+    border-radius: 12px;
+    padding: 12px 20px;
+    margin: 5px;
+    color: white;
+    font-size: 1.2rem;
+    text-shadow: 2px 2px 0 #000;
+    transition: transform 0.1s;
+    box-shadow: 0 4px 0 #15803d;
+}
+.grade-btn:active { transform: scale(0.95); }
+
+/* Quiz UI */
+#quiz-panel {
+    background: rgba(255, 255, 255, 0.95);
+    border: 5px solid #3b82f6;
+    border-radius: 20px;
+    padding: 20px;
+    width: 90%;
+    text-align: center;
+    box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+    animation: popIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+
+.answer-btn {
+    background: #3b82f6;
+    color: white;
+    border: none;
+    border-radius: 10px;
+    padding: 15px;
+    margin: 5px;
+    font-size: 1.5rem;
+    width: 45%;
+    font-family: 'Jua', sans-serif;
+    box-shadow: 0 4px 0 #1d4ed8;
+    cursor: pointer;
+    will-change: transform, opacity; /* GPU 가속 (모바일 최적화) */
+    transform: translateZ(0); /* 하드웨어 가속 강제 */
+}
+.answer-btn:active {
+    transform: translateY(4px);
+    box-shadow: none;
+}
+.answer-btn.wrong { 
+    background: #ef4444; 
+    box-shadow: 0 4px 0 #b91c1c; 
+    animation: shake 0.3s; 
+}
+.answer-btn.correct { 
+    background: #22c55e; 
+    box-shadow: 0 4px 0 #15803d; 
+}
+
+/* HUD */
+#hud {
+    justify-content: space-between;
+    align-items: flex-start;
+    padding: 10px;
+}
+
+/* Animations */
+@keyframes popIn {
+    from { transform: scale(0.5); opacity: 0; }
+    to { transform: scale(1); opacity: 1; }
+}
+@keyframes shake {
+    0% { transform: translateX(0); }
+    25% { transform: translateX(-5px); }
+    50% { transform: translateX(5px); }
+    75% { transform: translateX(-5px); }
+    100% { transform: translateX(0); }
+}
+
+/* Stage Announcement Animations */
+@keyframes stageZoomIn {
+    0% { 
+        transform: scale(0.3) translateY(-100px);
+        opacity: 0;
+    }
+    50% {
+        transform: scale(1.2);
+        opacity: 1;
+    }
+    70% {
+        transform: scale(0.95);
+    }
+    100% {
+        transform: scale(1);
+        opacity: 1;
+    }
+}
+
+@keyframes stageFadeOut {
+    0% {
+        opacity: 1;
+        transform: scale(1);
+    }
+    100% {
+        opacity: 0;
+        transform: scale(0.8);
+    }
+}
+
+@keyframes subtitleSlideUp {
+    0% {
+        opacity: 0;
+        transform: translateY(30px);
+    }
+    100% {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.stage-announce-text {
+    font-size: 6rem;
+    font-weight: 900;
+    color: #fbbf24;
+    text-shadow: 
+        0 0 20px rgba(251, 191, 36, 0.8),
+        0 0 40px rgba(251, 191, 36, 0.6),
+        4px 4px 0 #000,
+        -2px -2px 0 #000,
+        2px -2px 0 #000,
+        -2px 2px 0 #000;
+    animation: stageZoomIn 0.8s cubic-bezier(0.34, 1.56, 0.64, 1);
+    letter-spacing: 0.1em;
+}
+
+.stage-announce-text.fade-out {
+    animation: stageFadeOut 0.5s ease-out forwards;
+}
+
+.stage-announce-subtitle {
+    font-size: 3rem;
+    font-weight: 700;
+    color: #fff;
+    text-shadow: 
+        0 0 10px rgba(255, 255, 255, 0.8),
+        3px 3px 0 #000,
+        -1px -1px 0 #000;
+    margin-top: 20px;
+    animation: subtitleSlideUp 0.6s ease-out 0.3s backwards;
+}
+
+.stage-announce-subtitle.fade-out {
+    animation: stageFadeOut 0.5s ease-out forwards;
+}
+
+/* Final Boss HP Bar */
+.boss-hp-container {
+    width: 70%;
+    max-width: 400px;
+    height: 20px;
+    background: #333;
+    border: 2px solid white;
+    border-radius: 10px;
+    margin-top: 6px;
+    overflow: hidden;
+    position: relative;
+    box-shadow: 0 4px 6px rgba(0,0,0,0.3);
+}
+.boss-hp-fill {
+    height: 100%;
+    background: linear-gradient(to right, #ef4444, #dc2626);
+    transition: width 0.2s;
+}
+#boss-hp-text {
+    position: absolute;
+    width: 100%;
+    text-align: center;
+    top: 0;
+    line-height: 20px;
+    color: white;
+    font-size: 16px;
+    font-weight: bold;
+    text-shadow: 1px 1px 2px #000;
+    z-index: 1;
+}
+
+/* Power Up & Damage Text Animation */
+.power-up-text, .damage-text {
+    position: absolute;
+    font-weight: bold;
+    pointer-events: none;
+    animation: floatUp 0.8s ease-out forwards;
+    text-shadow: 1px 1px 0 #000;
+    z-index: 30;
+}
+
+.damage-text {
+    color: #ff4d4d;
+    font-size: 20px;
+}
+
+@keyframes floatUp {
+    0% { transform: translateY(0) scale(1); opacity: 1; }
+    100% { transform: translateY(-40px) scale(1.2); opacity: 0; }
+}
+
+/* Boss Warning */
+#boss-warning {
+    color: #ef4444;
+    font-size: 40px;
+    font-weight: bold;
+    text-shadow: 2px 2px 0 #000;
+    animation: blink 0.5s infinite;
+    white-space: nowrap; /* 줄바꿈 방지 */
+}
+@keyframes blink {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0; }
+}
+
+/* Ranking Modal */
+#ranking-modal {
+    background: rgba(15, 23, 42, 0.95);
+    border: 4px solid #facc15;
+    color: white;
+    padding: 20px;
+    border-radius: 20px;
+    width: 90%;
+    max-width: 400px;
+    max-height: 80vh;
+    overflow-y: auto;
+}
+.rank-item {
+    display: flex;
+    justify-content: space-between;
+    padding: 8px;
+    border-bottom: 1px solid rgba(255,255,255,0.1);
+}
+.rank-item:nth-child(1) { color: #facc15; font-weight: bold; font-size: 1.1em; } /* Gold */
+.rank-item:nth-child(2) { color: #e5e7eb; font-weight: bold; } /* Silver */
+.rank-item:nth-child(3) { color: #d97706; font-weight: bold; } /* Bronze */
+
+/* 모바일 반응형 스타일 */
+@media (max-width: 640px) {
+    /* 전체 터치 영역 최적화 */
+    button, .interactive {
+        min-height: 44px; /* iOS 권장 최소 터치 크기 */
+        min-width: 44px;
+    }
+    
+    /* 시작 화면 */
+    #start-screen h1 {
+        font-size: 2.5rem !important;
+        line-height: 1.2;
+    }
+    #start-screen .text-2xl {
+        font-size: 1.25rem !important;
+    }
+    .grade-btn {
+        font-size: 1rem !important;
+        padding: 0.75rem 1.25rem !important;
+        margin: 0.375rem !important;
+    }
+    
+    /* 플레이어 선택 화면 */
+    #player-select-screen h2 {
+        font-size: 1.75rem !important;
+        margin-bottom: 1rem !important;
+    }
+    
+    /* 영역 선택 화면 */
+    #unit-select-screen h1 {
+        font-size: 2rem !important;
+    }
+    #unit-select-screen h2 {
+        font-size: 1.125rem !important;
+    }
+    #unit-buttons-container {
+        max-height: 60vh !important;
+    }
+    
+    /* 플레이어 선택 화면 */
+    .player-select-btn {
+        padding: 12px !important;
+        margin: 0.5rem !important;
+    }
+    .player-select-btn .text-xl {
+        font-size: 1rem !important;
+    }
+    .player-select-btn .text-sm {
+        font-size: 0.75rem !important;
+    }
+    .player-select-btn canvas {
+        margin: 0 auto;
+    }
+    
+    /* HUD - 글자 크기 축소 */
+    .absolute.top-2.left-2,
+    .absolute.top-2.right-2 {
+        padding: 0.5rem !important;
+    }
+    .absolute.top-2.left-2 .text-xl,
+    .absolute.top-2.right-2 .text-xl {
+        font-size: 0.875rem !important;
+    }
+    .absolute.top-2.left-2 .text-2xl,
+    .absolute.top-2.right-2 .text-2xl {
+        font-size: 1rem !important;
+    }
+    .absolute.top-2.left-2 .text-base,
+    .absolute.top-2.right-2 .text-base {
+        font-size: 0.875rem !important;
+    }
+    #combo-display {
+        padding: 0.5rem !important;
+    }
+    #combo-display .text-xs {
+        font-size: 0.625rem !important;
+    }
+    #combo-display .text-2xl {
+        font-size: 1rem !important;
+    }
+    #bomb-btn {
+        padding: 0.25rem 0.75rem !important;
+        font-size: 0.75rem !important;
+    }
+    
+    /* 보스 HUD */
+    #boss-title {
+        font-size: 1rem !important;
+        padding: 0 0.5rem;
+    }
+    .boss-hp-container {
+        width: 90% !important;
+        height: 16px !important;
+    }
+    #boss-hp-text {
+        font-size: 0.75rem !important;
+    }
+    
+    /* 보스 경고 */
+    #boss-warning {
+        font-size: 1.5rem !important;
+        padding: 0 1rem;
+    }
+    
+    /* 스테이지 알림 */
+    .stage-announce-text {
+        font-size: 3rem !important;
+    }
+    .stage-announce-subtitle {
+        font-size: 1.5rem !important;
+    }
+    
+    /* 퀴즈 오버레이 */
+    #quiz-overlay > div,
+    #quiz-panel {
+        width: 95% !important;
+        max-width: 95% !important;
+        padding: 1rem !important;
+        margin: 0.5rem;
+    }
+    #quiz-overlay h2 {
+        font-size: 1.25rem !important;
+        margin-bottom: 0.5rem !important;
+    }
+    #quiz-msg {
+        font-size: 0.875rem !important;
+        margin-bottom: 0.5rem !important;
+    }
+    #question-text,
+    #bomb-question {
+        font-size: 1.75rem !important;
+        margin-bottom: 1rem !important;
+    }
+    .answer-btn {
+        font-size: 1.25rem !important;
+        padding: 0.75rem 1rem !important;
+        margin: 0.25rem !important;
+        min-width: 80px;
+    }
+    #correct-feedback,
+    #wrong-feedback,
+    #bomb-correct-feedback,
+    #bomb-wrong-feedback {
+        padding: 0.75rem !important;
+    }
+    #correct-feedback .text-2xl,
+    #wrong-feedback .text-2xl,
+    #bomb-correct-feedback .text-2xl,
+    #bomb-wrong-feedback .text-2xl {
+        font-size: 1.125rem !important;
+    }
+    #wrong-feedback .text-xl,
+    #bomb-wrong-feedback .text-xl {
+        font-size: 1rem !important;
+    }
+    #explanation-text,
+    #bomb-explanation-text {
+        font-size: 0.875rem !important;
+        padding: 0.5rem !important;
+    }
+    #continue-btn,
+    #bomb-continue-btn {
+        font-size: 0.875rem !important;
+        padding: 0.5rem 1rem !important;
+    }
+    
+    /* 폭탄 퀴즈 */
+    #bomb-quiz-overlay > div {
+        width: 95% !important;
+        padding: 1rem !important;
+    }
+    #bomb-quiz-overlay h2 {
+        font-size: 1.25rem !important;
+    }
+    #bomb-quiz-overlay p {
+        font-size: 0.875rem !important;
+    }
+    
+    /* 게임 오버/승리 화면 */
+    #game-over-screen,
+    #victory-screen {
+        padding: 1rem !important;
+    }
+    #game-over-screen h1,
+    #victory-screen h1 {
+        font-size: 2rem !important;
+        margin-bottom: 1rem !important;
+    }
+    #go-score,
+    #vic-score {
+        font-size: 1.25rem !important;
+    }
+    #game-over-screen .text-2xl,
+    #victory-screen .text-2xl {
+        font-size: 1.125rem !important;
+    }
+    #game-over-screen .text-3xl,
+    #victory-screen .text-3xl {
+        font-size: 1.5rem !important;
+    }
+    #game-over-screen .text-xl,
+    #victory-screen .text-xl {
+        font-size: 1rem !important;
+    }
+    #game-over-screen button,
+    #victory-screen button {
+        font-size: 0.875rem !important;
+        padding: 0.75rem 1.5rem !important;
+    }
+    
+    /* 통계 화면 */
+    .bg-white\/10 {
+        width: 95% !important;
+        padding: 0.75rem !important;
+        margin-bottom: 1rem !important;
+    }
+    .bg-white\/10 h3 {
+        font-size: 1.125rem !important;
+        margin-bottom: 0.5rem !important;
+    }
+    .bg-white\/10 h4 {
+        font-size: 1rem !important;
+    }
+    .bg-white\/10 .grid {
+        gap: 0.5rem !important;
+    }
+    .bg-white\/10 .grid > div {
+        padding: 0.5rem !important;
+    }
+    .bg-white\/10 .text-2xl {
+        font-size: 1.25rem !important;
+    }
+    .bg-white\/10 .text-3xl {
+        font-size: 1.5rem !important;
+    }
+    .bg-white\/10 .text-sm {
+        font-size: 0.75rem !important;
+    }
+    #wrong-problems-list,
+    #vic-wrong-problems-list {
+        font-size: 0.75rem !important;
+        max-height: 120px !important;
+        padding: 0.5rem !important;
+    }
+    
+    /* 랭킹 화면 */
+    #ranking-overlay h2 {
+        font-size: 1.5rem !important;
+    }
+    #ranking-list {
+        width: 95% !important;
+        max-width: 95% !important;
+    }
+    .rank-item {
+        font-size: 0.875rem !important;
+        padding: 0.5rem !important;
+    }
+    
+    /* 입력 필드 */
+    input[type="text"] {
+        font-size: 1rem !important;
+        padding: 0.75rem !important;
+    }
+}
+
+/* 매우 작은 화면 (아이폰 SE, 구형 안드로이드) */
+@media (max-width: 375px) {
+    #start-screen h1 {
+        font-size: 2rem !important;
+    }
+    .stage-announce-text {
+        font-size: 2.5rem !important;
+    }
+    .stage-announce-subtitle {
+        font-size: 1.25rem !important;
+    }
+    #question-text,
+    #bomb-question {
+        font-size: 1.5rem !important;
+    }
+    .answer-btn {
+        font-size: 1.125rem !important;
+        padding: 0.625rem 0.875rem !important;
+    }
+    #game-over-screen h1,
+    #victory-screen h1 {
+        font-size: 1.75rem !important;
+    }
+    .bg-white\/10 .text-3xl {
+        font-size: 1.25rem !important;
+    }
+}
+
+/* 가로 모드 최적화 */
+@media (max-height: 500px) and (orientation: landscape) {
+    #start-screen h1 {
+        font-size: 2rem !important;
+        margin-bottom: 0.5rem !important;
+    }
+    .grade-btn {
+        padding: 0.5rem 1rem !important;
+        margin: 0.25rem !important;
+    }
+    #quiz-overlay > div {
+        max-height: 90vh;
+        overflow-y: auto;
+    }
+    .stage-announce-text {
+        font-size: 2.5rem !important;
+    }
+}
+
+/* 매우 작은 화면 (아이폰 SE 등) */
+@media (max-width: 375px) {
+    #start-screen h1 {
+        font-size: 2rem !important;
+    }
+    .stage-announce-text {
+        font-size: 2.5rem !important;
+    }
+    .stage-announce-subtitle {
+        font-size: 1.5rem !important;
+    }
+    #question-text {
+        font-size: 1.75rem !important;
+    }
+    .answer-btn {
+        font-size: 1.25rem !important;
+        padding: 0.5rem 1rem !important;
+    }
+    #game-over-screen h1,
+    #victory-screen h1 {
+        font-size: 2rem !important;
+    }
+}
