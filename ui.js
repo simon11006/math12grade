@@ -1,146 +1,69 @@
 // 플레이어 선택 화면 미리보기 그리기
 function drawPlayerPreviews() {
     const types = [
-        { id: 'preview-fighter', type: 'fighter', color: '#3b82f6', accent: '#1e40af' },
-        { id: 'preview-rocket', type: 'rocket', color: '#ef4444', accent: '#991b1b' },
-        { id: 'preview-drone', type: 'drone', color: '#22c55e', accent: '#15803d' }
+        { id: 'preview-fighter', type: 'fighter' },
+        { id: 'preview-rocket', type: 'rocket' },
+        { id: 'preview-drone', type: 'drone' }
     ];
 
-    types.forEach(({ id, type, color, accent }) => {
+    types.forEach(({ id, type }) => {
         const canvas = document.getElementById(id);
         if (!canvas) return;
 
         const ctx = canvas.getContext('2d');
-        const centerX = 90;  // 중앙 유지
-        const centerY = 110; // 약간 아래로
-        const scale = 2.5;   // 2.5배 확대
+        const centerX = 90;  
+        const centerY = 90; 
+        const scale = 3.5;   
 
         ctx.clearRect(0, 0, 180, 180);
-        ctx.strokeStyle = '#000';
-        ctx.lineWidth = 4;  // 2.5 * 1.6 (더 굵게)
-        ctx.lineJoin = 'round';
-        ctx.lineCap = 'round';
+        
+        ctx.save();
+        ctx.translate(centerX, centerY);
+        ctx.scale(2.5, 2.5); // 프리뷰에 맞게 스케일 조정
+
+        const drawX = 0;
+        const drawY = 0;
 
         if (type === 'fighter') {
-            // 전투기 (2.5배)
-            ctx.fillStyle = color;
+            // Stellar Blade
+            const bodyGrad = ctx.createLinearGradient(0, -20, 0, 15);
+            bodyGrad.addColorStop(0, '#3b82f6');
+            bodyGrad.addColorStop(1, '#1e40af');
+            ctx.fillStyle = bodyGrad;
+            ctx.strokeStyle = '#fff';
+            ctx.lineWidth = 1;
             ctx.beginPath();
-            ctx.moveTo(centerX, centerY - 55);  // -22 * 2.5
-            ctx.lineTo(centerX - 40, centerY + 25);  // -16, +10 * 2.5
-            ctx.lineTo(centerX - 30, centerY + 37.5);
-            ctx.lineTo(centerX + 30, centerY + 37.5);
-            ctx.lineTo(centerX + 40, centerY + 25);
-            ctx.closePath();
-            ctx.fill();
-            ctx.stroke();
-
-            ctx.fillStyle = '#60a5fa';
-            ctx.beginPath();
-            ctx.arc(centerX, centerY - 20, 15, 0, Math.PI * 2);  // -8, 6 * 2.5
-            ctx.fill();
-            ctx.stroke();
-
-            ctx.fillStyle = accent;
-            ctx.beginPath();
-            ctx.moveTo(centerX - 20, centerY);
-            ctx.lineTo(centerX - 55, centerY + 12.5);
-            ctx.lineTo(centerX - 50, centerY + 30);
-            ctx.lineTo(centerX - 25, centerY + 20);
-            ctx.closePath();
-            ctx.fill();
-            ctx.stroke();
-
-            ctx.beginPath();
-            ctx.moveTo(centerX + 20, centerY);
-            ctx.lineTo(centerX + 55, centerY + 12.5);
-            ctx.lineTo(centerX + 50, centerY + 30);
-            ctx.lineTo(centerX + 25, centerY + 20);
-            ctx.closePath();
-            ctx.fill();
-            ctx.stroke();
-
+            ctx.moveTo(0, -25); ctx.lineTo(-18, 15); ctx.lineTo(-8, 8); ctx.lineTo(0, 12); ctx.lineTo(8, 8); ctx.lineTo(18, 15); ctx.closePath();
+            ctx.fill(); ctx.stroke();
+            ctx.fillStyle = '#93c5fd';
+            ctx.beginPath(); ctx.ellipse(0, -5, 4, 8, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
         } else if (type === 'rocket') {
-            // 로켓 (2.5배)
-            ctx.fillStyle = color;
-            ctx.beginPath();
-            ctx.moveTo(centerX, centerY - 62.5);  // -25 * 2.5
-            ctx.lineTo(centerX - 25, centerY);  // -10 * 2.5
-            ctx.lineTo(centerX - 20, centerY + 37.5);  // -8, +15 * 2.5
-            ctx.lineTo(centerX + 20, centerY + 37.5);
-            ctx.lineTo(centerX + 25, centerY);
-            ctx.closePath();
-            ctx.fill();
-            ctx.stroke();
-
-            ctx.fillStyle = '#fca5a5';
-            for (let i = 0; i < 3; i++) {
-                ctx.beginPath();
-                ctx.arc(centerX, centerY - 37.5 + i * 20, 7.5, 0, Math.PI * 2);  // -15 + i*8, 3 * 2.5
-                ctx.fill();
-                ctx.stroke();
-            }
-
-            ctx.fillStyle = accent;
-            ctx.beginPath();
-            ctx.moveTo(centerX - 20, centerY + 12.5);
-            ctx.lineTo(centerX - 37.5, centerY + 25);
-            ctx.lineTo(centerX - 20, centerY + 30);
-            ctx.closePath();
-            ctx.fill();
-            ctx.stroke();
-
-            ctx.beginPath();
-            ctx.moveTo(centerX + 20, centerY + 12.5);
-            ctx.lineTo(centerX + 37.5, centerY + 25);
-            ctx.lineTo(centerX + 20, centerY + 30);
-            ctx.closePath();
-            ctx.fill();
-            ctx.stroke();
-
+            // Nova Breaker
+            const bodyGrad = ctx.createLinearGradient(-12, 0, 12, 0);
+            bodyGrad.addColorStop(0, '#991b1b'); bodyGrad.addColorStop(0.5, '#ef4444'); bodyGrad.addColorStop(1, '#991b1b');
+            ctx.fillStyle = bodyGrad; ctx.strokeStyle = '#fff'; ctx.lineWidth = 1;
+            ctx.beginPath(); ctx.moveTo(0, -28); ctx.bezierCurveTo(-12, -15, -12, 10, -8, 18); ctx.lineTo(8, 18); ctx.bezierCurveTo(12, 10, 12, -15, 0, -28); ctx.fill(); ctx.stroke();
+            const coreGrad = ctx.createRadialGradient(0, 0, 1, 0, 0, 6);
+            coreGrad.addColorStop(0, '#fff'); coreGrad.addColorStop(0.5, '#facc15'); coreGrad.addColorStop(1, '#ea580c');
+            ctx.fillStyle = coreGrad; ctx.beginPath(); ctx.arc(0, 0, 5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
         } else if (type === 'drone') {
-            // 드론 (2.5배)
-            ctx.fillStyle = color;
+            // Void Seeker
+            ctx.fillStyle = '#064e3b'; ctx.strokeStyle = '#22c55e'; ctx.lineWidth = 1.5;
             ctx.beginPath();
-            ctx.moveTo(centerX, centerY - 45);  // -18 * 2.5
-            ctx.lineTo(centerX + 30, centerY - 22.5);  // 12, -9 * 2.5
-            ctx.lineTo(centerX + 30, centerY + 22.5);
-            ctx.lineTo(centerX, centerY + 45);
-            ctx.lineTo(centerX - 30, centerY + 22.5);
-            ctx.lineTo(centerX - 30, centerY - 22.5);
-            ctx.closePath();
-            ctx.fill();
-            ctx.stroke();
-
-            ctx.fillStyle = '#86efac';
-            ctx.beginPath();
-            ctx.arc(centerX, centerY, 15, 0, Math.PI * 2);  // 6 * 2.5
-            ctx.fill();
-            ctx.stroke();
-
-            ctx.fillStyle = accent;
-            ctx.beginPath();
-            ctx.arc(centerX - 45, centerY, 10, 0, Math.PI * 2);  // -18, 4 * 2.5
-            ctx.fill();
-            ctx.stroke();
-
-            ctx.beginPath();
-            ctx.arc(centerX + 45, centerY, 10, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.stroke();
+            for(let i=0; i<6; i++) {
+                const a = (i/6) * Math.PI * 2;
+                const px = Math.cos(a) * 12; const py = Math.sin(a) * 12;
+                if(i===0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+            }
+            ctx.closePath(); ctx.fill(); ctx.stroke();
+            const enginePositions = [[-15, -15], [15, -15], [-15, 15], [15, 15]];
+            ctx.fillStyle = '#22c55e';
+            enginePositions.forEach(([ex, ey]) => {
+                ctx.beginPath(); ctx.arc(ex, ey, 4, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+            });
+            ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(0, 0, 3, 0, Math.PI * 2); ctx.fill();
         }
-
-        // 엔진 불꽃 (2.5배)
-        const flameColors = ['#ff6b00', '#ff9500', '#ffd700'];
-        for (let i = 0; i < 3; i++) {
-            ctx.fillStyle = flameColors[i];
-            ctx.beginPath();
-            ctx.moveTo(centerX - 15 + i * 5, centerY + 37.5);  // -6+i*2, +15 * 2.5
-            ctx.lineTo(centerX - 10 + i * 5, centerY + 62.5 - i * 5);  // -4+i*2, +25-i*2 * 2.5
-            ctx.lineTo(centerX - 5 + i * 5, centerY + 37.5);
-            ctx.closePath();
-            ctx.fill();
-            if (i === 0) ctx.stroke();
-        }
+        ctx.restore();
     });
 }
 
@@ -531,17 +454,25 @@ function showUnitSelect(selectedGrade) {
 
     // 전체 버튼
     const allBtn = document.createElement('button');
-    allBtn.className = 'grade-btn text-lg py-3';
+    allBtn.className = 'grade-all-btn py-3';
     allBtn.innerHTML = `🎯 ${grade}학년 전체`;
     allBtn.onclick = () => selectUnit('all');
     container.appendChild(allBtn);
 
     // 학기별 단원 버튼
-    gradeData.semesters.forEach(semester => {
+    gradeData.semesters.forEach((semester, semIdx) => {
         const semLabel = document.createElement('p');
-        semLabel.className = 'text-yellow-300 text-sm font-bold mt-3 mb-1 text-left';
+        semLabel.className = 'text-yellow-300 text-lg font-bold mt-4 mb-1 text-left';
         semLabel.textContent = `📅 ${semester.label}`;
         container.appendChild(semLabel);
+
+        // 학기 전체 버튼 추가
+        const semAllBtn = document.createElement('button');
+        semAllBtn.className = 'sem-all-btn py-3';
+        semAllBtn.innerHTML = `🌟 ${semester.label} 전체`;
+        // sem-1-all, sem-2-all 형식으로 ID 전달
+        semAllBtn.onclick = () => selectUnit(`sem-${semIdx + 1}-all`);
+        container.appendChild(semAllBtn);
 
         semester.units.forEach(unit => {
             const btn = document.createElement('button');

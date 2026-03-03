@@ -3,12 +3,12 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>매스 히어로: 매스 런</title>
+    <title>매스 스트라이커: Math Striker</title>
     
     <!-- PWA 설정 -->
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <meta name="apple-mobile-web-app-title" content="매스 히어로">
+    <meta name="apple-mobile-web-app-title" content="매스 스트라이커">
     <meta name="theme-color" content="#0f172a">
     <meta name="description" content="수학 문제를 풀며 적들을 물리치는 교육 슈팅 게임">
     
@@ -35,10 +35,10 @@
     <!-- 1-1. Start Screen (Grade Selection - FIRST) -->
     <!-- 1-1. 학년 선택 화면 -->
     <div id="start-screen" class="ui-layer interactive bg-slate-900/90 z-50">
-        <h1 class="text-5xl text-yellow-400 mb-2 drop-shadow-lg" style="text-shadow: 3px 3px 0 #000;">매스 히어로</h1>
-        <h2 class="text-2xl text-white mb-8">Math Run</h2>
+        <h1 class="text-5xl text-yellow-400 mb-2 drop-shadow-lg" style="text-shadow: 3px 3px 0 #000;">매스 스트라이커</h1>
+        <h2 class="text-2xl text-white mb-8">Math Striker</h2>
         
-        <div class="bg-white/10 p-4 rounded-xl backdrop-blur-sm mb-6 w-4/5">
+        <div class="selection-box p-4 mb-6 w-4/5">
             <p class="text-white text-lg mb-2">🎓 학년을 선택하세요!</p>
             <div class="grid grid-cols-2 gap-2">
                 <button class="grade-btn" onclick="showUnitSelect(1)">1학년</button>
@@ -74,31 +74,31 @@
 
     <!-- 1-2. Player Selection Screen (SECOND) -->
     <div id="player-select-screen" class="ui-layer interactive bg-slate-900/90 z-50 hidden">
-        <h1 class="text-5xl text-yellow-400 mb-2 drop-shadow-lg" style="text-shadow: 3px 3px 0 #000;">매스 히어로</h1>
-        <h2 class="text-2xl text-white mb-8">Math Run</h2>
+        <h1 class="text-5xl text-yellow-400 mb-2 drop-shadow-lg" style="text-shadow: 3px 3px 0 #000;">매스 스트라이커</h1>
+        <h2 class="text-2xl text-white mb-8">Math Striker</h2>
         
         <div class="bg-white/10 p-6 rounded-xl backdrop-blur-sm mb-6 w-4/5">
             <p class="text-white text-2xl mb-6 font-bold">🚀 우주선을 선택하세요!</p>
             <div class="grid grid-cols-3 gap-4">
-                <!-- Fighter -->
+                <!-- Fighter (Stellar Blade) -->
                 <button class="player-select-btn bg-blue-600 hover:bg-blue-500 flex flex-col items-center" onclick="selectPlayer('fighter')">
                     <canvas id="preview-fighter" width="180" height="180" class="mb-2"></canvas>
-                    <div class="text-xl font-bold">전투기</div>
-                    <div class="text-sm opacity-80">Fighter</div>
+                    <div class="text-xl font-bold">스텔라 블레이드</div>
+                    <div class="text-sm opacity-80">Stellar Blade</div>
                 </button>
                 
-                <!-- Rocket -->
+                <!-- Rocket (Nova Breaker) -->
                 <button class="player-select-btn bg-red-600 hover:bg-red-500 flex flex-col items-center" onclick="selectPlayer('rocket')">
                     <canvas id="preview-rocket" width="180" height="180" class="mb-2"></canvas>
-                    <div class="text-xl font-bold">로켓</div>
-                    <div class="text-sm opacity-80">Rocket</div>
+                    <div class="text-xl font-bold">노바 브레이커</div>
+                    <div class="text-sm opacity-80">Nova Breaker</div>
                 </button>
                 
-                <!-- Drone -->
+                <!-- Drone (Void Seeker) -->
                 <button class="player-select-btn bg-green-600 hover:bg-green-500 flex flex-col items-center" onclick="selectPlayer('drone')">
                     <canvas id="preview-drone" width="180" height="180" class="mb-2"></canvas>
-                    <div class="text-xl font-bold">드론</div>
-                    <div class="text-sm opacity-80">Drone</div>
+                    <div class="text-xl font-bold">보이드 시커</div>
+                    <div class="text-sm opacity-80">Void Seeker</div>
                 </button>
             </div>
         </div>

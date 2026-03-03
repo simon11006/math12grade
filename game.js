@@ -69,8 +69,13 @@ function playSound(type) {
 // 현재 표시 중인 문제
 let currentProblem = null;
 
-// 선택한 학년의 모든 단원 ID 목록 반환
-function getAllUnitIds(gradeNum) {
+// 선택한 학년의 모든 단원 ID 목록 반환 (또는 특정 학기만)
+function getAllUnitIds(gradeNum, semesterIdx = null) {
+    if (semesterIdx !== null) {
+        // 특정 학기의 단원만 반환
+        return UNIT_MENU[gradeNum].semesters[semesterIdx].units.map(u => u.id);
+    }
+    // 학년 전체 단원 반환
     return UNIT_MENU[gradeNum].semesters.flatMap(s => s.units.map(u => u.id));
 }
 
@@ -79,6 +84,12 @@ function generateGameProblem() {
     let unitId;
     if (selectedUnit === 'all') {
         const ids = getAllUnitIds(grade);
+        unitId = ids[Math.floor(Math.random() * ids.length)];
+    } else if (selectedUnit === 'sem-1-all') {
+        const ids = getAllUnitIds(grade, 0); // 1학기 (인덱스 0)
+        unitId = ids[Math.floor(Math.random() * ids.length)];
+    } else if (selectedUnit === 'sem-2-all') {
+        const ids = getAllUnitIds(grade, 1); // 2학기 (인덱스 1)
         unitId = ids[Math.floor(Math.random() * ids.length)];
     } else {
         unitId = selectedUnit;

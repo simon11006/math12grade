@@ -205,14 +205,15 @@ const generators = {
     // 수 세기 (순우리말)
     if (type === 1) {
       const n = rand(1, 9);
+      const circles = "○ ".repeat(n).trim();
       const nativeWord = NATIVE_ONES[n];
       const choices = makeChoices(n, DELTAS_SMALL, 1, 9);
       return {
         unitId: "1-1-1",
-        question: `○가 ${nativeWord} 개 있습니다. 몇인가요?`,
+        question: `${circles}\n\n모두 몇 개인가요?`,
         choices,
         answer: String(n),
-        explanation: `○가 ${nativeWord} 개이므로 ${n}이에요.`,
+        explanation: `${circles} 은/는 모두 ${nativeWord} 개이므로 숫자 '${n}'이에요.`,
       };
     }
 

@@ -1,7 +1,7 @@
 class Player {
     constructor() {
-        this.width = 40;
-        this.height = 40;
+        this.width = 60;  // 40 -> 60으로 확대
+        this.height = 60; // 40 -> 60으로 확대
         this.x = canvas.width / 2;
         this.y = canvas.height - 80;
         this.hp = 3;
@@ -41,8 +41,8 @@ class Player {
             this.y += input.dirY * moveSpeed * dt;
         }
 
-        if (this.x < 20) this.x = 20;
-        if (this.x > canvas.width - 20) this.x = canvas.width - 20;
+        if (this.x < 30) this.x = 30; // 충돌 범위 조정
+        if (this.x > canvas.width - 30) this.x = canvas.width - 30;
         if (this.y < 40) this.y = 40;
         if (this.y > canvas.height - 40) this.y = canvas.height - 40;
 
@@ -94,8 +94,8 @@ class Player {
     // 삼각형 형태로 클론 위치 계산 (꽉 찬 삼각형 편대)
     getTrianglePositions(count) {
         const positions = [];
-        const horizontalSpacing = 25; // 좌우 간격
-        const verticalSpacing = 20;   // 상하 간격
+        const horizontalSpacing = 35; // 간격 확대 (비행기가 커졌으므로)
+        const verticalSpacing = 30;   
 
         // 각 줄에 배치할 순서를 미리 정의 (양 끝부터 가운데로)
         const getRowOrder = (rowSize) => {
@@ -162,168 +162,189 @@ class Player {
         ctx.globalAlpha = alpha;
         ctx.save();
 
-        // 손그림 스타일 설정
-        ctx.strokeStyle = '#000';
-        ctx.lineWidth = 2.5;
-        ctx.lineJoin = 'round';
-        ctx.lineCap = 'round';
-
-        // 약간의 불규칙성 추가 (손그림 느낌)
-        const wiggle = (offset) => offset + (Math.random() - 0.5) * 1;
+        ctx.translate(x, y);
+        ctx.scale(1.5, 1.5);
+        
+        const drawX = 0;
+        const drawY = 0;
 
         if (this.type === 'fighter') {
-            // 전투기 스타일 (파란색, 날개가 넓음)
-            ctx.fillStyle = this.color;
+            // --- Stellar Blade (전투기) ---
+            // 날개 엔진 발광
+            const engineGlow = ctx.createRadialGradient(0, 15, 2, 0, 20, 10);
+            engineGlow.addColorStop(0, '#60a5fa');
+            engineGlow.addColorStop(1, 'transparent');
+            ctx.fillStyle = engineGlow;
+            ctx.fillRect(-25, 10, 50, 20);
+
+            // 메인 바디 (날카로운 V자)
+            const bodyGrad = ctx.createLinearGradient(0, -20, 0, 15);
+            bodyGrad.addColorStop(0, '#3b82f6');
+            bodyGrad.addColorStop(1, '#1e40af');
+            ctx.fillStyle = bodyGrad;
+            ctx.strokeStyle = '#000';
+            ctx.lineWidth = 1.5;
+
             ctx.beginPath();
-            ctx.moveTo(x, wiggle(y - 22));
-            ctx.lineTo(wiggle(x - 16), wiggle(y + 10));
-            ctx.lineTo(wiggle(x - 12), wiggle(y + 15));
-            ctx.lineTo(wiggle(x + 12), wiggle(y + 15));
-            ctx.lineTo(wiggle(x + 16), wiggle(y + 10));
+            ctx.moveTo(0, -25); // 코
+            ctx.lineTo(-18, 15); // 왼쪽 날개 끝
+            ctx.lineTo(-8, 8);   // 안쪽 꺾임
+            ctx.lineTo(0, 12);   // 중앙 뒤쪽
+            ctx.lineTo(8, 8);    // 안쪽 꺾임
+            ctx.lineTo(18, 15);  // 오른쪽 날개 끝
             ctx.closePath();
             ctx.fill();
             ctx.stroke();
 
-            // 조종석 창문
-            ctx.fillStyle = '#60a5fa';
+            // 조종석 (심플하고 세련된 느낌)
+            ctx.fillStyle = '#93c5fd';
             ctx.beginPath();
-            ctx.arc(x, y - 8, 6, 0, Math.PI * 2);
+            ctx.ellipse(0, -5, 4, 8, 0, 0, Math.PI * 2);
             ctx.fill();
             ctx.stroke();
 
-            // 날개 왼쪽
-            ctx.fillStyle = this.accentColor;
+            // 하이라이트 라인
+            ctx.strokeStyle = 'rgba(255,255,255,0.4)';
+            ctx.lineWidth = 1;
             ctx.beginPath();
-            ctx.moveTo(wiggle(x - 8), wiggle(y));
-            ctx.lineTo(wiggle(x - 22), wiggle(y + 5));
-            ctx.lineTo(wiggle(x - 20), wiggle(y + 12));
-            ctx.lineTo(wiggle(x - 10), wiggle(y + 8));
-            ctx.closePath();
-            ctx.fill();
-            ctx.stroke();
-
-            // 날개 오른쪽
-            ctx.beginPath();
-            ctx.moveTo(wiggle(x + 8), wiggle(y));
-            ctx.lineTo(wiggle(x + 22), wiggle(y + 5));
-            ctx.lineTo(wiggle(x + 20), wiggle(y + 12));
-            ctx.lineTo(wiggle(x + 10), wiggle(y + 8));
-            ctx.closePath();
-            ctx.fill();
+            ctx.moveTo(-12, 10);
+            ctx.lineTo(0, -15);
+            ctx.lineTo(12, 10);
             ctx.stroke();
 
         } else if (this.type === 'rocket') {
-            // 로켓 스타일 (빨간색, 뾰족함)
-            ctx.fillStyle = this.color;
+            // --- Nova Breaker (로켓) ---
+            // 중앙 에너지 코어 발광
+            ctx.shadowBlur = 10;
+            ctx.shadowColor = '#f87171';
+            
+            // 바디 (유선형 중장갑 느낌)
+            const bodyGrad = ctx.createLinearGradient(-12, 0, 12, 0);
+            bodyGrad.addColorStop(0, '#991b1b');
+            bodyGrad.addColorStop(0.5, '#ef4444');
+            bodyGrad.addColorStop(1, '#991b1b');
+            ctx.fillStyle = bodyGrad;
+            ctx.strokeStyle = '#000';
+            ctx.lineWidth = 1.5;
+
             ctx.beginPath();
-            ctx.moveTo(x, wiggle(y - 25));
-            ctx.lineTo(wiggle(x - 10), wiggle(y));
-            ctx.lineTo(wiggle(x - 8), wiggle(y + 15));
-            ctx.lineTo(wiggle(x + 8), wiggle(y + 15));
-            ctx.lineTo(wiggle(x + 10), wiggle(y));
-            ctx.closePath();
+            ctx.moveTo(0, -28);
+            ctx.bezierCurveTo(-12, -15, -12, 10, -8, 18);
+            ctx.lineTo(8, 18);
+            ctx.bezierCurveTo(12, 10, 12, -15, 0, -28);
+            ctx.fill();
+            ctx.stroke();
+            ctx.shadowBlur = 0;
+
+            // 에너지 코어 (원형)
+            const coreGrad = ctx.createRadialGradient(0, 0, 1, 0, 0, 6);
+            coreGrad.addColorStop(0, '#fff');
+            coreGrad.addColorStop(0.5, '#facc15');
+            coreGrad.addColorStop(1, '#ea580c');
+            ctx.fillStyle = coreGrad;
+            ctx.beginPath();
+            ctx.arc(0, 0, 5, 0, Math.PI * 2);
             ctx.fill();
             ctx.stroke();
 
-            // 로켓 창문 (작은 원들)
-            ctx.fillStyle = '#fca5a5';
-            for (let i = 0; i < 3; i++) {
-                ctx.beginPath();
-                ctx.arc(x, y - 15 + i * 8, 3, 0, Math.PI * 2);
-                ctx.fill();
-                ctx.stroke();
-            }
-
-            // 작은 날개
-            ctx.fillStyle = this.accentColor;
+            // 보조 날개
+            ctx.fillStyle = '#450a0a';
             ctx.beginPath();
-            ctx.moveTo(wiggle(x - 8), wiggle(y + 5));
-            ctx.lineTo(wiggle(x - 15), wiggle(y + 10));
-            ctx.lineTo(wiggle(x - 8), wiggle(y + 12));
-            ctx.closePath();
-            ctx.fill();
-            ctx.stroke();
-
+            ctx.moveTo(-10, 5); ctx.lineTo(-18, 18); ctx.lineTo(-10, 15); ctx.closePath(); ctx.fill(); ctx.stroke();
             ctx.beginPath();
-            ctx.moveTo(wiggle(x + 8), wiggle(y + 5));
-            ctx.lineTo(wiggle(x + 15), wiggle(y + 10));
-            ctx.lineTo(wiggle(x + 8), wiggle(y + 12));
-            ctx.closePath();
-            ctx.fill();
-            ctx.stroke();
+            ctx.moveTo(10, 5); ctx.lineTo(18, 18); ctx.lineTo(10, 15); ctx.closePath(); ctx.fill(); ctx.stroke();
 
         } else if (this.type === 'drone') {
-            // 드론 스타일 (초록색, 육각형)
-            ctx.fillStyle = this.color;
+            // --- Void Seeker (드론) ---
+            // 회전하는 링 효과
+            const angle = Date.now() / 200;
+            ctx.strokeStyle = '#4ade80';
+            ctx.lineWidth = 1;
             ctx.beginPath();
-            ctx.moveTo(x, wiggle(y - 18));
-            ctx.lineTo(wiggle(x + 12), wiggle(y - 9));
-            ctx.lineTo(wiggle(x + 12), wiggle(y + 9));
-            ctx.lineTo(x, wiggle(y + 18));
-            ctx.lineTo(wiggle(x - 12), wiggle(y + 9));
-            ctx.lineTo(wiggle(x - 12), wiggle(y - 9));
-            ctx.closePath();
-            ctx.fill();
+            ctx.ellipse(0, 0, 22, 8, angle, 0, Math.PI * 2);
             ctx.stroke();
 
-            // 중앙 코어
-            ctx.fillStyle = '#86efac';
-            ctx.beginPath();
-            ctx.arc(x, y, 6, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.stroke();
-
-            // 드론 프로펠러 표시 (좌우)
-            ctx.fillStyle = this.accentColor;
-            ctx.beginPath();
-            ctx.arc(wiggle(x - 18), wiggle(y), 4, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.stroke();
-
-            ctx.beginPath();
-            ctx.arc(wiggle(x + 18), wiggle(y), 4, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.stroke();
-        }
-
-        // 엔진 불꽃 - 모든 타입 공통
-        const flameHeight = Math.random() * 8 + 8;
-        const flameColors = ['#ff6b00', '#ff9500', '#ffd700'];
-
-        for (let i = 0; i < 3; i++) {
-            ctx.fillStyle = flameColors[i];
-            ctx.beginPath();
-            ctx.moveTo(wiggle(x - 6 + i * 2), wiggle(y + 15));
-            ctx.lineTo(wiggle(x - 4 + i * 2), wiggle(y + 15 + flameHeight - i * 2));
-            ctx.lineTo(wiggle(x - 2 + i * 2), wiggle(y + 15));
-            ctx.closePath();
-            ctx.fill();
-            if (i === 0) ctx.stroke();
-        }
-
-        // 파워업 표시
-        if (this.damage > 1) {
-            ctx.fillStyle = '#fbbf24';
-            ctx.strokeStyle = '#000';
+            // 코어 바디 (육각형 기계적 디자인)
+            ctx.fillStyle = '#064e3b';
+            ctx.strokeStyle = '#22c55e';
             ctx.lineWidth = 2;
-
-            // 왼쪽 무기
             ctx.beginPath();
-            ctx.moveTo(wiggle(x - 18), wiggle(y + 2));
-            ctx.lineTo(wiggle(x - 20), wiggle(y - 5));
-            ctx.lineTo(wiggle(x - 16), wiggle(y - 5));
+            for(let i=0; i<6; i++) {
+                const a = (i/6) * Math.PI * 2;
+                const px = Math.cos(a) * 12;
+                const py = Math.sin(a) * 12;
+                if(i===0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+            }
             ctx.closePath();
             ctx.fill();
             ctx.stroke();
 
-            // 오른쪽 무기
+            // 4개의 부유 엔진 (X자 배치)
+            const enginePositions = [[-15, -15], [15, -15], [-15, 15], [15, 15]];
+            ctx.fillStyle = '#22c55e';
+            enginePositions.forEach(([ex, ey]) => {
+                ctx.beginPath();
+                ctx.arc(ex, ey, 4, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+                // 작은 불빛
+                ctx.fillStyle = '#fff';
+                ctx.beginPath();
+                ctx.arc(ex, ey, 1.5, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = '#22c55e';
+            });
+
+            // 중앙 '눈' (Glowing Eye)
+            ctx.shadowBlur = 5;
+            ctx.shadowColor = '#fff';
+            ctx.fillStyle = '#fff';
             ctx.beginPath();
-            ctx.moveTo(wiggle(x + 18), wiggle(y + 2));
-            ctx.lineTo(wiggle(x + 20), wiggle(y - 5));
-            ctx.lineTo(wiggle(x + 16), wiggle(y - 5));
-            ctx.closePath();
+            ctx.arc(0, 0, 3, 0, Math.PI * 2);
             ctx.fill();
-            ctx.stroke();
+            ctx.shadowBlur = 0;
+        }
+
+        // 엔진 불꽃 (플라즈마 스타일)
+        if (this.type !== 'drone') {
+            const flameLen = 10 + Math.random() * 10;
+            const grad = ctx.createLinearGradient(0, 15, 0, 15 + flameLen);
+            grad.addColorStop(0, '#fff');
+            grad.addColorStop(0.4, '#60a5fa');
+            grad.addColorStop(1, 'transparent');
+            
+            ctx.fillStyle = (this.type === 'rocket') ? '#f87171' : grad;
+            if (this.type === 'rocket') {
+                const rGrad = ctx.createLinearGradient(0, 18, 0, 18 + flameLen);
+                rGrad.addColorStop(0, '#fff');
+                rGrad.addColorStop(0.4, '#fb923c');
+                rGrad.addColorStop(1, 'transparent');
+                ctx.fillStyle = rGrad;
+            }
+
+            ctx.beginPath();
+            ctx.moveTo(-5, 15);
+            ctx.lineTo(0, 15 + flameLen);
+            ctx.lineTo(5, 15);
+            ctx.fill();
+        }
+
+        // 파워업 무기 (세련된 캐논)
+        if (this.damage > 1) {
+            ctx.fillStyle = '#facc15';
+            ctx.strokeStyle = '#000';
+            ctx.lineWidth = 1;
+            // 왼쪽 캐논
+            ctx.fillRect(-22, -5, 4, 12);
+            ctx.strokeRect(-22, -5, 4, 12);
+            // 오른쪽 캐논
+            ctx.fillRect(18, -5, 4, 12);
+            ctx.strokeRect(18, -5, 4, 12);
+            
+            // 캐논 팁 발광
+            ctx.fillStyle = '#fff';
+            ctx.fillRect(-22, -5, 4, 2);
+            ctx.fillRect(18, -5, 4, 2);
         }
 
         ctx.restore();
@@ -361,7 +382,7 @@ class Projectile {
         this.x = x;
         this.y = y;
         this.speed = 700;
-        this.radius = isPowered ? 8 : 4;
+        this.radius = isPowered ? 12 : 6; // 투사체 크기도 약간 확대
         this.damage = damage;
         this.markedForDeletion = false;
         this.isPowered = isPowered;
@@ -371,40 +392,30 @@ class Projectile {
         if (this.y < 0) this.markedForDeletion = true;
     }
     draw(ctx) {
-        // 손그림 느낌: 두꺼운 테두리
         ctx.strokeStyle = '#000';
         ctx.lineWidth = 2;
-
         ctx.fillStyle = this.isPowered ? '#fbbf24' : '#ef4444';
         ctx.beginPath();
         ctx.arc(this.x, this.y, this.radius, 0, Math.PI*2);
         ctx.fill();
         ctx.stroke();
-
         if (this.isPowered) {
             ctx.strokeStyle = '#fff';
             ctx.lineWidth = 1;
             ctx.stroke();
         }
-
         ctx.lineWidth = 1;
     }
 }
 
-// Enemy Projectile (New Class)
 class EnemyProjectile {
     constructor(x, y, targetX, targetY) {
         this.x = x;
         this.y = y;
-
-        // 스테이지별 속도 증가 (스테이지 1: 300, 스테이지 2: 360, 스테이지 3: 420)
         const stageSpeedMultiplier = 1 + (currentStage - 1) * 0.2;
         this.speed = 300 * stageSpeedMultiplier;
-
         this.radius = 6;
         this.markedForDeletion = false;
-
-        // Calculate Direction towards player
         const angle = Math.atan2(targetY - y, targetX - x);
         this.dx = Math.cos(angle);
         this.dy = Math.sin(angle);
@@ -412,27 +423,21 @@ class EnemyProjectile {
     update(dt) {
         this.x += this.dx * this.speed * dt;
         this.y += this.dy * this.speed * dt;
-
         if (this.y > canvas.height || this.x < 0 || this.x > canvas.width) {
             this.markedForDeletion = true;
         }
     }
     draw(ctx) {
-        // 손그림 느낌: 두꺼운 검은 테두리
         ctx.strokeStyle = '#000';
         ctx.lineWidth = 2;
-
-        ctx.fillStyle = '#a855f7'; // Purple enemy bullet
+        ctx.fillStyle = '#a855f7';
         ctx.beginPath();
         ctx.arc(this.x, this.y, this.radius, 0, Math.PI*2);
         ctx.fill();
         ctx.stroke();
-
-        // 하이라이트
         ctx.strokeStyle = '#fff';
         ctx.lineWidth = 1;
         ctx.stroke();
-
         ctx.lineWidth = 1;
     }
 }
@@ -445,42 +450,32 @@ class Item {
         this.y = -50;
         this.speed = 150;
         this.markedForDeletion = false;
-
         const rand = Math.random();
-        // 5% PowerUp, rest clones
         if (rand < 0.05) {
             this.type = 'power';
             this.value = 0;
-            this.color = '#ef4444'; // Red for Power
+            this.color = '#ef4444';
         } else {
             this.type = 'clone';
-            // 아이템 값 절반으로 감소
-            if (rand < 0.5) this.value = 1;       // 1 유지
-            else if (rand < 0.8) this.value = 1;  // 2 → 1
-            else if (rand < 0.95) this.value = 2; // 5 → 2
-            else this.value = 5;                  // 10 → 5
-
+            if (rand < 0.5) this.value = 1;
+            else if (rand < 0.8) this.value = 1;
+            else if (rand < 0.95) this.value = 2;
+            else this.value = 5;
             if (this.value === 1) this.color = '#4ade80';
             else if (this.value === 2) this.color = '#3b82f6';
             else if (this.value === 5) this.color = '#a855f7';
             else this.color = '#facc15';
         }
     }
-
     update(dt) {
         this.y += this.speed * dt;
         if (this.y > canvas.height) this.markedForDeletion = true;
     }
-
     draw(ctx) {
         ctx.save();
-
-        // 회전 효과 (손그림 느낌)
         const rotation = (Date.now() / 1000) % (Math.PI * 2);
         ctx.translate(this.x, this.y);
         ctx.rotate(rotation);
-
-        // 검은 테두리
         ctx.strokeStyle = '#000';
         ctx.lineWidth = 3;
         ctx.fillStyle = this.color;
@@ -488,22 +483,16 @@ class Item {
         ctx.arc(0, 0, 18, 0, Math.PI*2);
         ctx.fill();
         ctx.stroke();
-
-        // 하얀 내부 테두리
         ctx.strokeStyle = 'white';
         ctx.lineWidth = 2;
         ctx.stroke();
-
         ctx.restore();
-
-        // 텍스트 (회전하지 않음)
         ctx.fillStyle = 'white';
         ctx.font = 'bold 16px Arial';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.strokeStyle = '#000';
         ctx.lineWidth = 3;
-
         if (this.type === 'power') {
             ctx.strokeText('⚔️', this.x, this.y + 1);
             ctx.fillText('⚔️', this.x, this.y + 1);
@@ -511,7 +500,6 @@ class Item {
             ctx.strokeText(`+${this.value}`, this.x, this.y + 1);
             ctx.fillText(`+${this.value}`, this.x, this.y + 1);
         }
-
         ctx.lineWidth = 1;
     }
 }
@@ -519,67 +507,47 @@ class Item {
 class Enemy {
     constructor(tier = 0, stage = 1) {
         this.tier = tier;
-        this.stage = stage; // 스테이지 정보 저장
+        this.stage = stage;
         this.isBoss = tier > 0;
-
         this.width = this.isBoss ? (tier >= 3 ? 150 : 120) : 40;
         this.height = this.isBoss ? (tier >= 3 ? 150 : 120) : 40;
-
         this.x = Math.random() * (canvas.width - this.width) + this.width/2;
         this.y = -150;
-
-        // 스테이지별 속도 증가
-        const stageSpeedMultiplier = 1 + (stage - 1) * 0.3; // 스테이지 1: 1.0, 스테이지 2: 1.3, 스테이지 3: 1.6
+        const stageSpeedMultiplier = 1 + (stage - 1) * 0.3;
         this.speed = this.isBoss ? (80 * stageSpeedMultiplier) : (200 * stageSpeedMultiplier);
-
         this.markedForDeletion = false;
         this.shootTimer = 0;
-
-        // All bosses move state
         this.moveDir = Math.random() > 0.5 ? 1 : -1;
-
-        // 스테이지별 보스 HP 증가 (스테이지가 높을수록 더 강함)
         const stageMultiplier = stage;
         if (tier === 0) this.hp = 1;
-        else if (tier === 1) this.hp = 120 * stageMultiplier; // 미드보스 HP 2배 증가: 스테이지 1: 120, 스테이지 2: 240, 스테이지 3: 360
-        else if (tier === 2) this.hp = 100 * stageMultiplier; // 스테이지 1: 100, 스테이지 2: 200, 스테이지 3: 300
-        else if (tier >= 3) this.hp = 500 * stageMultiplier; // 스테이지 1: 500, 스테이지 2: 1000, 스테이지 3: 1500
-        else this.hp = 10; // Fallback
-
+        else if (tier === 1) this.hp = 120 * stageMultiplier;
+        else if (tier === 2) this.hp = 100 * stageMultiplier;
+        else if (tier >= 3) this.hp = 500 * stageMultiplier;
+        else this.hp = 10;
         this.maxHp = this.hp;
-
-        // Emoji & Tier safe handling - 스테이지별 최종 보스 모양 변경
         if (tier === 0) {
             this.emoji = ['👾', '🪨', '🦠'][Math.floor(Math.random()*3)];
-        }
-        else if (tier === 1) this.emoji = '👺';
-        else if (tier === 2) this.emoji = '👹';
-        // Tier 3 최종 보스: 스테이지별로 다른 모양
-        else if (tier >= 3) {
-            if (stage === 1) this.emoji = '🐉';      // 스테이지 1: 동양 드래곤
-            else if (stage === 2) this.emoji = '🦖'; // 스테이지 2: 티라노사우르스
-            else if (stage === 3) this.emoji = '👾'; // 스테이지 3: 우주 외계인
-            else this.emoji = '🐲'; // 기본값
-        }
-        else this.emoji = '💀'; // Fallback
+        } else if (tier === 1) {
+            const t1Emojis = ['👽', '🛸', '🤖'];
+            this.emoji = t1Emojis[Math.floor(Math.random() * t1Emojis.length)];
+        } else if (tier === 2) {
+            const t2Emojis = ['👺', '👹', '👻'];
+            this.emoji = t2Emojis[Math.floor(Math.random() * t2Emojis.length)];
+        } else if (tier >= 3) {
+            if (stage === 1) this.emoji = '🐉';
+            else if (stage === 2) this.emoji = '🦖';
+            else if (stage === 3) this.emoji = '👾';
+            else this.emoji = '🐲';
+        } else this.emoji = '💀';
     }
-
     update(dt) {
-        // 보스별 정지 위치 설정 (크기에 따라 다르게)
-        const stopY = this.tier >= 3 ? 170 : 130; // 파이널 보스(크기 150)는 170, 미드보스(크기 120)는 130
-
+        const stopY = this.tier >= 3 ? 170 : 130;
         if (this.isBoss && this.y > stopY) {
             this.y = stopY;
             if (!bossActive) triggerBossBattle(this);
-
-            // Boss Horizontal Movement (Applied to ALL bosses)
             if (this.isBoss) {
-                 // Final boss moves faster (120), Mid bosses slower (60)
                  const moveSpeed = this.tier >= 3 ? 120 : 60;
-
                  this.x += moveSpeed * this.moveDir * dt;
-
-                 // Bounce off walls (padding 50px)
                  if (this.x < 50) {
                      this.x = 50;
                      this.moveDir = 1;
@@ -588,11 +556,8 @@ class Enemy {
                      this.moveDir = -1;
                  }
             }
-
-            // Boss Shooting Logic - 스테이지별 공격 속도 증가
             if (bossActive && gameState === STATE.PLAYING) {
                 this.shootTimer += dt;
-                // 스테이지가 높을수록 더 빠르게 공격 (스테이지 1: 1.5초, 스테이지 2: 1.2초, 스테이지 3: 1.0초)
                 const shootInterval = 1.5 - (currentStage - 1) * 0.15;
                 if (this.shootTimer > shootInterval) {
                     this.shootTimer = 0;
@@ -604,67 +569,143 @@ class Enemy {
         } else {
             this.y += this.speed * dt;
         }
-
         if (this.y > canvas.height) this.markedForDeletion = true;
     }
-
     draw(ctx) {
         ctx.save();
-
-        // 보스 발광 효과
         if (this.isBoss) {
-            if (this.tier >= 3) {
-                const glowSize = 150;
-                const gradient = ctx.createRadialGradient(this.x, this.y, 10, this.x, this.y, glowSize);
-                gradient.addColorStop(0, 'rgba(255, 100, 100, 0.3)');
-                gradient.addColorStop(0.5, 'rgba(255, 50, 50, 0.15)');
-                gradient.addColorStop(1, 'rgba(255, 0, 0, 0)');
-                ctx.fillStyle = gradient;
-                ctx.fillRect(this.x - glowSize, this.y - glowSize, glowSize * 2, glowSize * 2);
+            const time = Date.now() / 1000;
+            let themeColor, secondaryColor, sparkColor, circleSides;
+            if (this.tier === 1) {
+                themeColor = 'rgba(34, 197, 94, 0.4)';
+                secondaryColor = '#4ade80';
+                sparkColor = '#86efac';
+                circleSides = 0;
+            } else if (this.tier === 2) {
+                themeColor = 'rgba(249, 115, 22, 0.4)';
+                secondaryColor = '#fb923c';
+                sparkColor = '#fdba74';
+                circleSides = 4;
             } else {
-                const glowSize = 70;
-                const gradient = ctx.createRadialGradient(this.x, this.y, 10, this.x, this.y, glowSize);
-                gradient.addColorStop(0, 'rgba(255, 150, 0, 0.2)');
-                gradient.addColorStop(1, 'rgba(255, 100, 0, 0)');
-                ctx.fillStyle = gradient;
-                ctx.fillRect(this.x - glowSize, this.y - glowSize, glowSize * 2, glowSize * 2);
+                themeColor = 'rgba(239, 68, 68, 0.5)';
+                secondaryColor = '#f87171';
+                sparkColor = '#fca5a5';
+                circleSides = 6;
             }
-        }
-
-        // 이모지로 그리기
-        if (this.isBoss) {
-            // 보스는 이모지 사용
-            let emoji = this.emoji;
-            let fontSize = this.tier >= 3 ? 80 : 60; // 파이널 보스: 80, 미드 보스: 60
-
-            // 펄스 애니메이션 (보스만)
+            ctx.save();
+            ctx.translate(this.x, this.y);
+            ctx.rotate(time * 0.5);
+            ctx.strokeStyle = themeColor;
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            if (circleSides === 0) {
+                ctx.arc(0, 0, this.width * 0.7, 0, Math.PI * 2);
+            } else {
+                for (let i = 0; i < circleSides; i++) {
+                    const angle = (i / circleSides) * Math.PI * 2;
+                    const r = this.width * 0.7;
+                    const px = Math.cos(angle) * r;
+                    const py = Math.sin(angle) * r;
+                    if (i === 0) ctx.moveTo(px, py);
+                    else ctx.lineTo(px, py);
+                }
+                ctx.closePath();
+            }
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.rotate(-time * 1.0);
+            const innerR = this.width * 0.5;
+            for (let i = 0; i < 3; i++) {
+                const angle = (i / 3) * Math.PI;
+                ctx.moveTo(Math.cos(angle) * innerR, Math.sin(angle) * innerR);
+                ctx.lineTo(Math.cos(angle + Math.PI) * innerR, Math.sin(angle + Math.PI) * innerR);
+            }
+            ctx.stroke();
+            ctx.restore();
+            if (Math.random() > 0.7) {
+                ctx.strokeStyle = sparkColor;
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                let sx = this.x + (Math.random() - 0.5) * this.width * 1.5;
+                let sy = this.y + (Math.random() - 0.5) * this.height * 1.5;
+                ctx.moveTo(sx, sy);
+                for (let i = 0; i < 3; i++) {
+                    sx += (Math.random() - 0.5) * 30;
+                    sy += (Math.random() - 0.5) * 30;
+                    ctx.lineTo(sx, sy);
+                }
+                ctx.stroke();
+            }
+            const glowSize = this.tier >= 3 ? 180 : (this.tier === 2 ? 120 : 90);
+            const gradient = ctx.createRadialGradient(this.x, this.y, 10, this.x, this.y, glowSize);
             if (this.tier >= 3) {
-                const pulse = Math.sin(Date.now() / 500) * 0.1 + 1;
-                fontSize *= pulse;
+                gradient.addColorStop(0, 'rgba(255, 0, 0, 0.5)');
+                gradient.addColorStop(0.4, 'rgba(120, 0, 255, 0.3)');
+                gradient.addColorStop(1, 'rgba(0, 0, 0, 0)');
+            } else if (this.tier === 2) {
+                gradient.addColorStop(0, 'rgba(255, 100, 0, 0.4)');
+                gradient.addColorStop(0.6, 'rgba(255, 50, 0, 0.1)');
+                gradient.addColorStop(1, 'rgba(0, 0, 0, 0)');
+            } else {
+                gradient.addColorStop(0, 'rgba(34, 197, 94, 0.3)');
+                gradient.addColorStop(0.6, 'rgba(0, 255, 150, 0.1)');
+                gradient.addColorStop(1, 'rgba(0, 0, 0, 0)');
             }
-
-            ctx.font = `${fontSize}px Arial`;
+            ctx.fillStyle = gradient;
+            ctx.fillRect(this.x - glowSize, this.y - glowSize, glowSize * 2, glowSize * 2);
+            const symbols = ['+', '-', '×', '÷', '∑', 'π', '√'];
+            const orbitRadius = this.width * 0.85;
+            ctx.font = 'bold 20px Arial';
             ctx.textAlign = 'center';
             ctx.textBaseline = 'middle';
-            ctx.fillText(emoji, this.x, this.y);
-
+            for (let i = 0; i < 4; i++) {
+                const angle = time * 2 + (i / 4) * Math.PI * 2;
+                const ox = this.x + Math.cos(angle) * orbitRadius;
+                const oy = this.y + Math.sin(angle) * orbitRadius;
+                const symbol = symbols[(Math.floor(time) + i) % symbols.length];
+                ctx.fillStyle = 'black';
+                ctx.fillText(symbol, ox + 1, oy + 1);
+                ctx.fillStyle = secondaryColor;
+                ctx.fillText(symbol, ox, oy);
+            }
+        }
+        if (this.isBoss) {
+            if (this.tier >= 3 && window.isBossLoaded) {
+                const size = this.width * 1.5;
+                const pulse = Math.sin(Date.now() / 300) * 0.05 + 1;
+                const finalSize = size * pulse;
+                ctx.save();
+                ctx.translate(this.x, this.y);
+                const vx = (Math.random() - 0.5) * 3;
+                const vy = (Math.random() - 0.5) * 3;
+                ctx.drawImage(window.bossCanvas, -finalSize / 2 + vx, -finalSize / 2 + vy, finalSize, finalSize);
+                ctx.restore();
+            } else {
+                let emoji = this.emoji;
+                let fontSize = this.tier >= 3 ? 100 : 70;
+                const pulse = Math.sin(Date.now() / 300) * 0.1 + 1;
+                fontSize *= pulse;
+                ctx.shadowColor = this.tier >= 3 ? 'red' : 'orange';
+                ctx.shadowBlur = 20;
+                ctx.font = `${fontSize}px Arial`;
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                const vx = (Math.random() - 0.5) * 3;
+                const vy = (Math.random() - 0.5) * 3;
+                ctx.fillText(emoji, this.x + vx, this.y + vy);
+                ctx.shadowBlur = 0;
+            }
         } else {
-            // 일반 적 - 다양한 우주 적 이모지
             const enemyTypes = ['👾', '🛸', '☄️'];
-            const enemyIndex = Math.floor(this.x * 123.456) % 3; // 위치에 따라 결정 (일관성 유지)
+            const enemyIndex = Math.floor(this.x * 123.456) % 3;
             const emoji = enemyTypes[enemyIndex];
-
             ctx.font = '32px Arial';
             ctx.textAlign = 'center';
             ctx.textBaseline = 'middle';
             ctx.fillText(emoji, this.x, this.y);
         }
-
         ctx.restore();
-
-        // 보스는 상단 고정 HP바를 사용하므로 캐릭터 위의 HP바는 제거
     }
-
 }
 
 class Particle {
